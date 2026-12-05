@@ -231,7 +231,11 @@ const label = (g, fallback) => { const a = g?.address || {}; const s = [a.road |
 $('#sform').addEventListener('submit', async e => {
   e.preventDefault();
   const s = $('#search');
-  if (!s.classList.contains('open')) { s.classList.add('open'); return; }   // opens to the right over the tray; keyboard only when the box is tapped
+  if (!s.classList.contains('open')) {   // keyboard only when the box itself is tapped
+    if (s.classList.contains('mid') && !s.classList.contains('left')) { s.classList.add('left'); setTimeout(() => s.classList.add('open'), 380); }   // in the middle: slide left, then the box opens
+    else s.classList.add('open');   // in the corner: opens to the right over the tray
+    return;
+  }
   const q = $('#q').value.trim(); if (!q) { $('#q').focus(); return; }
   $('#q').blur(); toast('מחפש…');
   let g; try { g = await geocode(q); } catch { toast('החיפוש לא זמין כרגע'); return; }
@@ -246,7 +250,7 @@ async function goHome(c, lbl) {
   const run = ++cine;
   home = { lng: c[0], lat: c[1], label: lbl };
   const sb = $('#search'); sb.classList.remove('open'); $('#q').blur();
-  if (sb.classList.contains('mid')) setTimeout(() => sb.classList.remove('mid'), 520);   // close first, then move down
+  if (sb.classList.contains('mid')) setTimeout(() => sb.classList.remove('mid', 'left'), 520);   // close first, then move down
   phone.classList.add('searched');
   tabs = []; act = -1; minAll = false; mini.clear(); selId = null; $('#deck').hidden = true; $('#minbar').hidden = true; $('#tray').hidden = true; phone.classList.remove('carded');
   map.getSource('sel')?.setData({ type: 'FeatureCollection', features: [] });
