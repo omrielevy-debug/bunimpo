@@ -346,10 +346,11 @@ async function goHome(c, lbl) {
   highlightHome(); findPlaces(); showTray(true);
 }
 const toM = (c0, q) => [(q[0] - c0[0]) * 111320 * Math.cos(rad(c0[1])), (q[1] - c0[1]) * 110540];
-function edgeDist(c, f) {   // metres from the point to the nearest wall of a footprint
+// footprints can arrive as one shape made of many separate buildings: split them into single polygons
+const partsOf = f => f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
+function edgeDist(c, poly) {   // metres from the point to the nearest wall of one polygon
   let best = Infinity;
-  const rs = f.geometry.type === 'Polygon' ? f.geometry.coordinates : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates.flat() : [];
-  for (const r of rs) for (let i = 1; i < r.length; i++) {
+  for (const r of poly) for (let i = 1; i < r.length; i++) {
     const [ax, ay] = toM(c, r[i - 1]), [bx, by] = toM(c, r[i]), dx = bx - ax, dy = by - ay;
     const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
     best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
@@ -361,19 +362,20 @@ function highlightHome() {
   if (!home || !map.getLayer('bld')) return;
   const pt = map.project([home.lng, home.lat]), c = [home.lng, home.lat];
   const fs = map.queryRenderedFeatures([[pt.x - 90, pt.y - 90], [pt.x + 90, pt.y + 90]], { layers: ['bld'] });
-  if (!fs.length) return;
-  const f = fs.find(f => inGeom(c, f.geometry)) || fs.map(f => [f, edgeDist(c, f)]).sort((a, b) => a[1] - b[1])[0][0];
-  const rs = f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates[0][0];
-  const cx = rs.reduce((a, q) => a + q[0], 0) / rs.length, cy = rs.reduce((a, q) => a + q[1], 0) / rs.length;
-  const polys = (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates).map(p => p.map(r => r.map(([x, y]) => [cx + (x - cx) * 1.02, cy + (y - cy) * 1.02])));
-  homeH = f.properties.render_height || 12;
-  map.getSource('homebld').setData({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: polys }, properties: { h: homeH + .4, b: f.properties.render_min_height || 0 } });
+  const cand = fs.flatMap(f => partsOf(f).map(poly => ({ f, poly })));
+  if (!cand.length) return;
+  // exactly one building: the polygon the address is in, otherwise the one whose wall is closest
+  const hit = cand.find(x => pip(c, x.poly)) || cand.map(x => [x, edgeDist(c, x.poly)]).sort((a, b) => a[1] - b[1])[0][0];
+  const r0 = hit.poly[0], cx = r0.reduce((a, q) => a + q[0], 0) / r0.length, cy = r0.reduce((a, q) => a + q[1], 0) / r0.length;
+  const poly = hit.poly.map(r => r.map(([x, y]) => [cx + (x - cx) * 1.02, cy + (y - cy) * 1.02]));
+  homeH = hit.f.properties.render_height || 12;
+  map.getSource('homebld').setData({ type: 'Feature', geometry: { type: 'Polygon', coordinates: poly }, properties: { h: homeH + .4, b: hit.f.properties.render_min_height || 0 } });
 }
 // ── 2. pick the side of the building with nothing tall between the camera and the house
 function bestBearing(c) {
   const fs = map.queryRenderedFeatures({ layers: ['bld'] });
-  const obs = fs.map(f => {
-    const r = f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates[0][0] : null; if (!r) return null;
+  const obs = fs.flatMap(f => partsOf(f).map(p => ({ f, r: p[0] }))).map(({ f, r }) => {
+    if (!r) return null;
     const q = [r.reduce((a, p) => a + p[0], 0) / r.length, r.reduce((a, p) => a + p[1], 0) / r.length];
     const [x, y] = toM(c, q), d = Math.hypot(x, y);
     return { d, az: (Math.atan2(x, y) * 180 / Math.PI + 360) % 360, h: f.properties.render_height || 0 };
