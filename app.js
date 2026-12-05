@@ -173,6 +173,7 @@ map.once('style.load', () => {
   map.addLayer({ id: 'pt', type: 'circle', source: 'proj', maxzoom: 16, filter: ['!', ['has', 'point_count']], paint: { 'circle-color': ['match', ['get', 'cat'], 'build', p.build, 'zone', p.zone, p.ren], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 4, 16, 7], 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' } });
   map.addSource('homebld', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({ id: 'homebld', type: 'fill-extrusion', source: 'homebld', paint: { 'fill-extrusion-color': p.build, 'fill-extrusion-height': ['+', ['get', 'h'], .6], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-opacity': 1 } });
+  for (const l of ['cl-halo', 'cl', 'cl-n', 'pt', 'plans-fill', 'plans-line']) map.setLayoutProperty(l, 'visibility', 'none');
   map.addSource('sel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({ id: 'sel', type: 'circle', source: 'sel', paint: { 'circle-radius': 13, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 3, 'circle-stroke-color': p.ink } });
   loadData();
@@ -254,7 +255,8 @@ async function goHome(c, lbl) {
   phone.classList.add('searched');
   tabs = []; act = -1; minAll = false; mini.clear(); selId = null; $('#deck').hidden = true; $('#minbar').hidden = true; $('#tray').hidden = true; phone.classList.remove('carded');
   map.getSource('sel')?.setData({ type: 'FeatureCollection', features: [] });
-  map.getSource('homebld')?.setData({ type: 'FeatureCollection', features: [] }); unhideBld();
+  map.getSource('homebld')?.setData({ type: 'FeatureCollection', features: [] });
+  for (const l of ['cl-halo', 'cl', 'cl-n', 'pt', 'plans-fill', 'plans-line']) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', 'visible');
   setHomeMarker();
   homeMatch = D.feats.filter(f => f.kind !== 'plan').map(f => [f, dist(c, f.c)]).filter(x => x[1] < 30).sort((a, b) => a[1] - b[1])[0]?.[0] || null;
   homePlan = D.plans.features.find(f => f.properties.pinui && inGeom(c, f.geometry))?.properties || null;
@@ -269,28 +271,28 @@ async function goHome(c, lbl) {
   if (run !== cine) return;
   highlightHome(); findPlaces(); showTray(true);
 }
-let hidBld = null;
-function unhideBld() { if (hidBld != null && map.getLayer('bld')) map.setFilter('bld', null); hidBld = null; }
 function highlightHome() {
   if (!home || !map.getLayer('bld')) return;
   const pt = map.project([home.lng, home.lat]), c = [home.lng, home.lat];
-  const fs = map.queryRenderedFeatures([[pt.x - 70, pt.y - 70], [pt.x + 70, pt.y + 70]], { layers: ['bld'] });
+  const fs = map.queryRenderedFeatures([[pt.x - 120, pt.y - 120], [pt.x + 120, pt.y + 120]], { layers: ['bld'] });
   if (!fs.length) return;
-  const ring0 = f => f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates[0][0];
-  const f = fs.find(f => inGeom(c, f.geometry)) || fs.map(f => [f, Math.min(...ring0(f).map(q => dist(c, q)))]).sort((a, b) => a[1] - b[1])[0][0];
-  let polys = [];
-  const add = g => g.type === 'Polygon' ? polys.push(g.coordinates) : g.type === 'MultiPolygon' ? polys.push(...g.coordinates) : 0;
-  if (f.id != null) {
-    // the same building can be cut across map tiles: collect every piece
-    map.querySourceFeatures('omt', { sourceLayer: 'building', filter: ['==', ['id'], f.id] }).forEach(x => add(x.geometry));
-    unhideBld(); map.setFilter('bld', ['!=', ['id'], f.id]); hidBld = f.id;
+  const rings = f => f.geometry.type === 'Polygon' ? [f.geometry.coordinates[0]] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates.map(p => p[0]) : [];
+  const verts = f => rings(f).flat();
+  const f = fs.find(f => inGeom(c, f.geometry)) || fs.map(f => [f, Math.min(...verts(f).map(q => dist(c, q)))]).sort((a, b) => a[1] - b[1])[0][0];
+  // a building cut across map tiles comes in pieces: add only pieces that touch it and have the same height
+  const H = f.properties.render_height, set = [f];
+  for (let grew = true, n = 0; grew && n < 4; n++) {
+    grew = false;
+    for (const g of fs) {
+      if (set.includes(g) || g.properties.render_height !== H) continue;
+      if (verts(g).some(q => set.some(s => verts(s).some(r => dist(q, r) < 1.2)))) { set.push(g); grew = true; }
+    }
   }
-  if (!polys.length) add(f.geometry);
-  // a hair wider than the original, so the two never share a wall
-  const cx = ring0(f).reduce((a, q) => a + q[0], 0) / ring0(f).length, cy = ring0(f).reduce((a, q) => a + q[1], 0) / ring0(f).length;
-  const grow = hidBld != null ? 1 : 1.02;
-  polys = polys.map(p => p.map(r => r.map(([x, y]) => [cx + (x - cx) * grow, cy + (y - cy) * grow])));
-  map.getSource('homebld').setData({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: polys }, properties: { h: f.properties.render_height || 12, b: f.properties.render_min_height || 0 } });
+  const all = set.flatMap(verts), cx = all.reduce((a, q) => a + q[0], 0) / all.length, cy = all.reduce((a, q) => a + q[1], 0) / all.length;
+  // a hair wider and taller than the original, so the two never share a wall or a roof
+  const polys = set.flatMap(g => g.geometry.type === 'Polygon' ? [g.geometry.coordinates] : g.geometry.coordinates)
+    .map(p => p.map(r => r.map(([x, y]) => [cx + (x - cx) * 1.02, cy + (y - cy) * 1.02])));
+  map.getSource('homebld').setData({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: polys }, properties: { h: (H || 12) + .4, b: f.properties.render_min_height || 0 } });
 }
 
 // ───────── places near home (from the OpenStreetMap map data itself)
@@ -685,5 +687,7 @@ $('#infoBtn').onclick = () => {
 // ───────── chrome
 $('#zin').onclick = () => map.zoomIn(); $('#zout').onclick = () => map.zoomOut();
 $('#palBtn').onclick = () => { pal = pal === 'p2' ? 'p3' : 'p2'; phone.dataset.pal = pal; store.set('pal', pal); paintPal(); toast(pal === 'p2' ? 'פלטה: אבן ושזיף' : 'פלטה: בטון וכחול'); };
-document.querySelectorAll('[data-city]').forEach(b => b.onclick = () => { if (b.dataset.city === 'jlm') toast('ירושלים תתווסף בהמשך'); });
+$('#cityBtn').onclick = e => { e.stopPropagation(); $('#cityList').hidden = !$('#cityList').hidden; };
+document.querySelectorAll('[data-city]').forEach(b => b.onclick = () => { $('#cityList').hidden = true; if (b.dataset.city === 'jlm') toast('ירושלים תתווסף בהמשך'); });
+document.addEventListener('click', e => { if (!e.target.closest('#cityList, #cityBtn')) $('#cityList').hidden = true; });
 }
