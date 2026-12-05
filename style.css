@@ -142,3 +142,9 @@ textarea{width:100%;min-height:80px;border-radius:12px;border:1px solid rgba(var
 #cityList button{text-align:right;padding:9px 12px;border-radius:10px;font-size:14px}
 #cityList button.on{background:var(--ink);color:#fff;font-weight:700}
 #cityList small{font-size:11px;color:var(--mut)}
+#sugg{position:absolute;left:0;right:0;bottom:70px;border-radius:18px;padding:6px;display:flex;flex-direction:column;gap:2px;pointer-events:auto;animation:rise .2s}
+#sugg button{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;font-size:15px;text-align:right;color:var(--ink)}
+#sugg button:active,#sugg button:hover{background:rgba(255,255,255,.6)}
+#sugg small{margin-inline-start:auto;font-size:11px;color:var(--mut)}
+#search:not(.open) #sugg{display:none}
+a.btn{text-decoration:none;gap:6px}

@@ -107,6 +107,8 @@ async function loadData() {
     status('נתוני העירייה עוד לא נמשכו. הם יגיעו אחרי ההרצה הראשונה של האוטומציה.');
   }
   buildFeats();
+  const q = new URLSearchParams(location.search), a = q.get('a');   // opened from a shared link
+  if (a && !home) { const [lng, lat] = a.split(',').map(Number); if (isFinite(lng) && isFinite(lat)) { const go = () => goHome([lng, lat], q.get('l') || 'הכתובת'); ready ? setTimeout(go, 600) : map.once('style.load', () => setTimeout(go, 600)); } }
 }
 
 const STAGES = ['הוגשה בקשה', 'התקבל היתר', 'בבנייה', 'גמר בנייה', 'אכלוס'];
@@ -229,6 +231,38 @@ async function reverse(ll) {
 }
 const label = (g, fallback) => { const a = g?.address || {}; const s = [a.road || a.pedestrian || a.footway, a.house_number].filter(Boolean).join(' '); return s || fallback; };
 
+// ── suggestions while typing (Photon, built on OpenStreetMap for search-as-you-type; Nominatim does not allow it)
+let sugT = null, sugAbort = null;
+const sugBox = $('#sugg');
+function hideSugg() { sugBox.hidden = true; sugBox.innerHTML = ''; }
+$('#q').addEventListener('input', () => {
+  clearTimeout(sugT); const v = $('#q').value.trim();
+  if (v.length < 2) { hideSugg(); return; }
+  sugT = setTimeout(async () => {
+    try {
+      sugAbort?.abort(); sugAbort = new AbortController();
+      const u = `https://photon.komoot.io/api/?q=${encodeURIComponent(v + ' תל אביב')}&limit=8&bbox=34.739,32.029,34.852,32.147`;
+      const j = await (await fetch(u, { signal: sugAbort.signal })).json();
+      const seen = new Set(), items = [];
+      for (const f of j.features || []) {
+        const a = f.properties || {}, num = a.housenumber, street = a.street || (a.osm_key === 'highway' ? a.name : null);
+        if (!street) continue;
+        const lbl = num ? `${street} ${num}` : street; if (seen.has(lbl)) continue; seen.add(lbl);
+        items.push({ lbl, num: !!num, c: f.geometry.coordinates });
+        if (items.length >= 5) break;
+      }
+      if (!items.length || $('#q').value.trim() !== v) { hideSugg(); return; }
+      sugBox.innerHTML = items.map((x, i) => `<button type="button" data-i="${i}" role="option">${ic(x.num ? 'house' : 'pin', 'currentColor', 15)}<span>${esc(x.lbl)}</span>${x.num ? '' : '<small>הוסיפו מספר בית</small>'}</button>`).join('');
+      sugBox._items = items; sugBox.hidden = false;
+    } catch {}
+  }, 280);
+});
+sugBox.addEventListener('pointerdown', e => e.preventDefault());   // keep the keyboard while choosing
+sugBox.addEventListener('click', e => {
+  const b = e.target.closest('[data-i]'); if (!b) return; const x = sugBox._items[+b.dataset.i]; hideSugg();
+  if (x.num) { $('#q').value = x.lbl; goHome(x.c, x.lbl); }
+  else { $('#q').value = x.lbl + ' '; $('#q').focus(); }
+});
 $('#sform').addEventListener('submit', async e => {
   e.preventDefault();
   const s = $('#search');
@@ -250,7 +284,7 @@ let cine = 0;
 async function goHome(c, lbl) {
   const run = ++cine;
   home = { lng: c[0], lat: c[1], label: lbl };
-  const sb = $('#search'); sb.classList.remove('open'); $('#q').blur();
+  const sb = $('#search'); sb.classList.remove('open'); $('#q').blur(); hideSugg();
   if (sb.classList.contains('mid')) setTimeout(() => sb.classList.remove('mid', 'left'), 520);   // close first, then move down
   phone.classList.add('searched');
   tabs = []; act = -1; minAll = false; mini.clear(); selId = null; $('#deck').hidden = true; $('#minbar').hidden = true; $('#tray').hidden = true; phone.classList.remove('carded');
@@ -267,32 +301,53 @@ async function goHome(c, lbl) {
   await moveDone(() => map.flyTo({ center: c, zoom: 17.2, pitch: 52, bearing: b0 - 35, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 2600, essential: true }));
   if (run !== cine) return;
   await idleOr(1500); highlightHome();
-  await moveDone(() => map.easeTo({ center: c, bearing: b0 + 105, pitch: 63, zoom: 17.9, duration: 4200, easing: t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2 }));
+  let delta = ((bestBearing(c) - map.getBearing() + 540) % 360) - 180;   // end the orbit on a clear view of the house
+  if (Math.abs(delta) < 100) delta += (delta < 0 ? -360 : 360);
+  if (Math.abs(delta) > 300) delta -= Math.sign(delta) * 360;
+  await moveDone(() => map.easeTo({ center: c, bearing: map.getBearing() + delta, pitch: 63, zoom: 17.9, duration: 4200, easing: t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2 }));
   if (run !== cine) return;
   highlightHome(); findPlaces(); showTray(true);
 }
+const toM = (c0, q) => [(q[0] - c0[0]) * 111320 * Math.cos(rad(c0[1])), (q[1] - c0[1]) * 110540];
+function edgeDist(c, f) {   // metres from the point to the nearest wall of a footprint
+  let best = Infinity;
+  const rs = f.geometry.type === 'Polygon' ? f.geometry.coordinates : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates.flat() : [];
+  for (const r of rs) for (let i = 1; i < r.length; i++) {
+    const [ax, ay] = toM(c, r[i - 1]), [bx, by] = toM(c, r[i]), dx = bx - ax, dy = by - ay;
+    const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return best;
+}
+let homeH = 12;
 function highlightHome() {
   if (!home || !map.getLayer('bld')) return;
   const pt = map.project([home.lng, home.lat]), c = [home.lng, home.lat];
-  const fs = map.queryRenderedFeatures([[pt.x - 120, pt.y - 120], [pt.x + 120, pt.y + 120]], { layers: ['bld'] });
+  const fs = map.queryRenderedFeatures([[pt.x - 90, pt.y - 90], [pt.x + 90, pt.y + 90]], { layers: ['bld'] });
   if (!fs.length) return;
-  const rings = f => f.geometry.type === 'Polygon' ? [f.geometry.coordinates[0]] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates.map(p => p[0]) : [];
-  const verts = f => rings(f).flat();
-  const f = fs.find(f => inGeom(c, f.geometry)) || fs.map(f => [f, Math.min(...verts(f).map(q => dist(c, q)))]).sort((a, b) => a[1] - b[1])[0][0];
-  // a building cut across map tiles comes in pieces: add only pieces that touch it and have the same height
-  const H = f.properties.render_height, set = [f];
-  for (let grew = true, n = 0; grew && n < 4; n++) {
-    grew = false;
-    for (const g of fs) {
-      if (set.includes(g) || g.properties.render_height !== H) continue;
-      if (verts(g).some(q => set.some(s => verts(s).some(r => dist(q, r) < 1.2)))) { set.push(g); grew = true; }
-    }
+  const f = fs.find(f => inGeom(c, f.geometry)) || fs.map(f => [f, edgeDist(c, f)]).sort((a, b) => a[1] - b[1])[0][0];
+  const rs = f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates[0][0];
+  const cx = rs.reduce((a, q) => a + q[0], 0) / rs.length, cy = rs.reduce((a, q) => a + q[1], 0) / rs.length;
+  const polys = (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates).map(p => p.map(r => r.map(([x, y]) => [cx + (x - cx) * 1.02, cy + (y - cy) * 1.02])));
+  homeH = f.properties.render_height || 12;
+  map.getSource('homebld').setData({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: polys }, properties: { h: homeH + .4, b: f.properties.render_min_height || 0 } });
+}
+// ── 2. pick the side of the building with nothing tall between the camera and the house
+function bestBearing(c) {
+  const fs = map.queryRenderedFeatures({ layers: ['bld'] });
+  const obs = fs.map(f => {
+    const r = f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates[0][0] : null; if (!r) return null;
+    const q = [r.reduce((a, p) => a + p[0], 0) / r.length, r.reduce((a, p) => a + p[1], 0) / r.length];
+    const [x, y] = toM(c, q), d = Math.hypot(x, y);
+    return { d, az: (Math.atan2(x, y) * 180 / Math.PI + 360) % 360, h: f.properties.render_height || 0 };
+  }).filter(o => o && o.d > 12 && o.d < 120);
+  let best = 0, bestScore = Infinity;
+  for (let b = 0; b < 360; b += 45) {
+    const camAz = (b + 180) % 360;   // the camera stands behind the house, looking along the bearing
+    const score = obs.reduce((a, o) => { const da = Math.abs(((o.az - camAz + 540) % 360) - 180); return da < 30 && o.h > homeH * .7 ? a + o.h * (1.4 - o.d / 120) : a; }, 0);
+    if (score < bestScore - .01) { bestScore = score; best = b; }
   }
-  const all = set.flatMap(verts), cx = all.reduce((a, q) => a + q[0], 0) / all.length, cy = all.reduce((a, q) => a + q[1], 0) / all.length;
-  // a hair wider and taller than the original, so the two never share a wall or a roof
-  const polys = set.flatMap(g => g.geometry.type === 'Polygon' ? [g.geometry.coordinates] : g.geometry.coordinates)
-    .map(p => p.map(r => r.map(([x, y]) => [cx + (x - cx) * 1.02, cy + (y - cy) * 1.02])));
-  map.getSource('homebld').setData({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: polys }, properties: { h: (H || 12) + .4, b: f.properties.render_min_height || 0 } });
+  return best;
 }
 
 // ───────── places near home (from the OpenStreetMap map data itself)
@@ -324,6 +379,7 @@ function drawPois() {
   clearPois(); if (!placesCache) return;
   for (const k in placesCache) for (const p of placesCache[k]) {
     const el = document.createElement('div'); el.className = 'poi'; el.title = p.nm; el.innerHTML = ic(k, '#fff', 15);
+    el.addEventListener('click', ev => { ev.stopPropagation(); openPlace(p); });
     poiMarkers.push(new maplibregl.Marker({ element: el }).setLngLat(p.c).addTo(map));
   }
 }
@@ -331,6 +387,18 @@ function parkingZone() {
   if (!home || !D.parking) return null;
   return D.parking.features.find(f => inGeom([home.lng, home.lat], f.geometry))?.properties || null;
 }
+
+// ───────── share
+function shareText() {
+  const m = homeMatch, p = m && (m.kind === 'permit' ? m.o : m.permit), e = m && estimate(m);
+  let t = `${home.label}: `;
+  t += m ? (m.kind === 'site' && !p ? 'יש כאן אתר בנייה פעיל' : `התחדשות בניינית (תמ״א 38) · ${m.stage}`) : 'לא נמצאה בקשה לתמ״א 38 בנתוני העירייה';
+  if (e && !e.note && !e.done) t += `. צפי לאכלוס: ${e.lo === e.hi ? e.lo : `${e.lo}–${e.hi}`} (הערכה)`;
+  if (homePlan) t += `. בתחום תכנית פינוי בינוי`;
+  const url = `${location.origin}${location.pathname}?a=${home.lng.toFixed(6)},${home.lat.toFixed(6)}&l=${encodeURIComponent(home.label)}`;
+  return `${t}\n${url}`;
+}
+const shareBtn = () => `<a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(shareText())}" target="_blank" rel="noopener">${ic('chat', 'currentColor', 16)}&nbsp;שיתוף בוואטסאפ</a>`;
 
 // ───────── cards
 const CARDS = [
@@ -366,6 +434,7 @@ const R_ = {
     } else {
       body += `<div class="empty">לא נמצאה בקשה לתמ״א 38 או בנייה פעילה בכתובת הזאת בנתוני העירייה.</div>`;
     }
+    body += shareBtn();
     body += row('פינוי בינוי', homePlan ? esc(homePlan.status || 'יש תכנית') : 'לא נמצאה תכנית', homePlan ? esc(homePlan.name || '') : '');
     body += links(m) + (homePlan?.docs ? `<a class="lnk" href="${esc(homePlan.docs)}" target="_blank" rel="noopener">מסמכי תכנית הפינוי בינוי ↗</a>` : '');
     return body + `<div class="legend"><span class="sw">${homeSvg(c.ink, .27)}הכתובת</span>${sw(c.build, 'השלב הנוכחי')}</div>`;
@@ -383,7 +452,7 @@ const R_ = {
   },
   places() {
     const P = placesCache || findPlaces() || {}, rows = [];
-    for (const k of ['market', 'bar', 'food', 'rail']) for (const p of P[k] || []) rows.push(row(`${ic(k, 'currentColor', 14)} ${esc(p.nm)}`, `${p.min} דק׳`, `${PT[k]} · ${fmtM(p.d)} הליכה`));
+    for (const k of ['market', 'bar', 'food', 'rail']) for (const [i, p] of (P[k] || []).entries()) rows.push(`<div data-p="${k}:${i}" style="cursor:pointer">${row(`${ic(k, 'currentColor', 14)} ${esc(p.nm)}`, `${p.min} דק׳`, `${PT[k]} · ${fmtM(p.d)} הליכה`)}</div>`);
     const z = parkingZone();
     rows.push(row('חניה', z ? esc(/אזור/.test(z.label || '') ? z.label : `אזור ${z.label || z.zone}`) : 'לא ידוע', `<a class="lnk" href="https://www.tel-aviv.gov.il/Residents/Transportation/Pages/ParkingArrangements.aspx" target="_blank" rel="noopener">הסדרי חניה ותו חניה באתר העירייה ↗</a>`));
     const leg = Object.entries(PT).map(([k, n]) => `<span class="sw"><span style="width:18px;height:18px;border-radius:50%;background:var(--ink);display:inline-flex;align-items:center;justify-content:center">${ic(k, '#fff', 10)}</span>${n}</span>`).join('');
@@ -478,8 +547,8 @@ function renderDeck(o = {}) {
   const on = $('#tabs .tab.on'); if (on) { const T = $('#tabs'); const r = on.getBoundingClientRect(), R = T.getBoundingClientRect(); if (r.left < R.left || r.right > R.right) T.scrollTo({ left: T.scrollLeft + (r.left + r.width / 2) - (R.left + R.width / 2), behavior: 'smooth' }); }
   if (o.cam !== false) showForCard();
 }
-const tabName = x => x.kind === 'card' ? CARDS.find(c => c.k === x.k).t : x.x.f ? (x.x.d != null ? fmtM(x.x.d) : CAT[x.x.f.cat]) : 'מידע';
-const tabLead = x => x.kind === 'card' ? ic(CARDS.find(c => c.k === x.k).i, 'currentColor', 14) : x.x.f ? `<i class="cdot" style="background:${catColor(x.x.f.cat)}"></i>` : ic('pin', 'currentColor', 14);
+const tabName = x => x.kind === 'card' ? CARDS.find(c => c.k === x.k).t : x.x.place ? x.x.place.nm.slice(0, 14) : x.x.f ? (x.x.d != null ? fmtM(x.x.d) : CAT[x.x.f.cat]) : 'מידע';
+const tabLead = x => x.kind === 'card' ? ic(CARDS.find(c => c.k === x.k).i, 'currentColor', 14) : x.x.place ? ic(x.x.place.k, 'currentColor', 14) : x.x.f ? `<i class="cdot" style="background:${catColor(x.x.f.cat)}"></i>` : ic('pin', 'currentColor', 14);
 function minimizeTab(i) {
   const t = tabs[i]; if (!t) return;
   if (t.kind === 'card') mini.add(t.k); else clearSel();
@@ -519,7 +588,8 @@ function bindBody() {
   if ($('#compose')) $('#compose').onclick = compose;
   $('#body').querySelectorAll('[data-f]').forEach(el => el.onclick = () => { const f = D.feats.find(x => x.id === el.dataset.f); if (f) openProject(f); });
   const x = curTab()?.x;
-  if ($('#tStand')) $('#tStand').onclick = () => street(x?.f ? x.f.c : x.pt.c);
+  if ($('#tStand')) $('#tStand').onclick = () => street(x?.f?.c || x?.pt?.c || x?.place?.c);
+  $('#body').querySelectorAll('[data-p]').forEach(el => el.onclick = () => { const [k, i] = el.dataset.p.split(':'); const p = placesCache?.[k]?.[+i]; if (p) openPlace(p); });
   if ($('#tFull')) $('#tFull').onclick = () => { x.expanded = true; renderDeck({ cam: false }); };
   if ($('#tHere')) $('#tHere').onclick = () => goHome(x.pt.c, x.pt.lbl);
 }
@@ -558,7 +628,7 @@ function showForCard(noCam) {
   if (noCam) return;
   const H = map.getContainer().clientHeight;
   const pad = { top: 90, bottom: open ? Math.min($('#deck').offsetHeight + 100, H * .7) : 90, left: 0, right: 0 };
-  const target = x?.f ? x.f.c : x?.pt ? x.pt.c : [home.lng, home.lat];
+  const target = x?.f?.c || x?.pt?.c || x?.place?.c || [home.lng, home.lat];
   const z = k === 'near' ? 16 : k === 'places' ? 15.8 : Math.max(map.getZoom(), 17.2);
   map.easeTo({ center: target, zoom: z, pitch: k === 'near' || k === 'places' ? 45 : Math.max(map.getPitch(), 55), padding: pad, duration: 800 });
 }
@@ -584,7 +654,16 @@ function openNoHome(x) { // before any search there is no deck; show it in a sma
   if ($('#tFull')) $('#tFull').onclick = () => { x.expanded = true; openNoHome(x); };
   if ($('#tHere')) $('#tHere').onclick = () => { $('#sheet').hidden = true; goHome(x.pt.c, x.pt.lbl); };
 }
+function openPlace(p) { clearSel(); putExtra({ place: p }); renderDeck(); }
 function extraHtml(x) {
+  if (x.place) {
+    const p = x.place;
+    return `<div><span class="badge" style="background:var(--ink)">${esc(PT[p.k])}</span></div>
+      <span class="t type">${esc(p.nm)}</span>
+      <span class="sub">${p.min} דק׳ הליכה · ${fmtM(p.d)} מהבית</span>
+      <span class="muted">דירוג ושעות פתיחה לא מוצגים: אין להם מקור חופשי.</span>
+      <div class="btns"><button class="btn" id="tStand">לעמוד כאן</button><a class="btn ghost" href="https://www.google.com/maps/dir/?api=1&destination=${p.c[1]},${p.c[0]}&travelmode=walking" target="_blank" rel="noopener">ניווט ↗</a></div>`;
+  }
   if (x.pt) {
     const { lbl, plan } = x.pt;
     return `<span class="t type">${esc(lbl)}</span>
@@ -630,7 +709,7 @@ map.on('mousedown', e => startPress(e.point, e.lngLat)); map.on('mousemove', e =
 map.on('click', e => {
   if (longFired || phone.classList.contains('street')) return;
   if (e.defaultPrevented) return;
-  if (home && $('#search').classList.contains('open')) { $('#search').classList.remove('open'); $('#q').blur(); return; }
+  if (home && $('#search').classList.contains('open')) { $('#search').classList.remove('open'); $('#q').blur(); hideSugg(); return; }
   const hit = map.queryRenderedFeatures(e.point, { layers: ['cl', 'pt'] }); if (hit.length) return;
   tapInfo(e.lngLat);
 });
@@ -686,7 +765,7 @@ $('#infoBtn').onclick = () => {
 
 // ───────── chrome
 $('#zin').onclick = () => map.zoomIn(); $('#zout').onclick = () => map.zoomOut();
-$('#palBtn').onclick = () => { pal = pal === 'p2' ? 'p3' : 'p2'; phone.dataset.pal = pal; store.set('pal', pal); paintPal(); toast(pal === 'p2' ? 'פלטה: אבן ושזיף' : 'פלטה: בטון וכחול'); };
+$('#palBtn').onclick = () => { pal = pal === 'p2' ? 'p3' : 'p2'; phone.dataset.pal = pal; store.set('pal', pal); paintPal(); };
 $('#cityBtn').onclick = e => { e.stopPropagation(); $('#cityList').hidden = !$('#cityList').hidden; };
 document.querySelectorAll('[data-city]').forEach(b => b.onclick = () => { $('#cityList').hidden = true; if (b.dataset.city === 'jlm') toast('ירושלים תתווסף בהמשך'); });
 document.addEventListener('click', e => { if (!e.target.closest('#cityList, #cityBtn')) $('#cityList').hidden = true; });
