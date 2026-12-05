@@ -37,8 +37,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 /* search: shrinks left into a circle with a white ring; opens right over the tray */
 #search{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 22px);z-index:7;display:flex;pointer-events:none;transition:bottom .6s cubic-bezier(.65,0,.35,1)}
 #search.mid{bottom:calc(50% - 29px)}
-#sform{pointer-events:auto;display:flex;align-items:center;justify-content:flex-end;gap:8px;height:58px;width:100%;flex:none;margin-left:0;padding:6px;box-sizing:border-box;border-radius:999px;overflow:hidden;transition:width .5s cubic-bezier(.65,0,.35,1),margin-left .5s cubic-bezier(.65,0,.35,1)}
-#search.mid:not(.open):not(.left) #sform{margin-left:calc(50% - 29px)}
+#sform{pointer-events:auto;display:flex;align-items:center;justify-content:flex-end;gap:8px;height:58px;width:100%;flex:none;margin-left:0;padding:6px;box-sizing:border-box;border-radius:999px;overflow:hidden;transition:width .5s cubic-bezier(.65,0,.35,1),margin-left .5s cubic-bezier(.65,0,.35,1),transform .4s cubic-bezier(.65,0,.35,1)}
+#search.mid:not(.open):not(.left) #sform{margin-left:calc(50% - 29px);transform:scale(1.4)}
 #sform input{flex:1;border:0;background:transparent;font:16px Heebo,sans-serif;color:var(--ink);outline:0;padding:0 10px;min-width:0;transition:opacity .2s}
 #sform input::placeholder{color:var(--mut)}
 .go{width:46px;height:46px;flex:none;border-radius:50%;background:var(--acc);display:flex;align-items:center;justify-content:center}
@@ -130,8 +130,8 @@ textarea{width:100%;min-height:80px;border-radius:12px;border:1px solid rgba(var
 #phone.carded #ctl{top:calc(env(safe-area-inset-top) + 100px)}
 #phone.street #tray,#phone.street #minbar{display:none!important}
 #map{transition:filter .8s}
-#phone:not(.searched) #map{filter:blur(1.4px) saturate(.4) brightness(1.03)}
+#phone:not(.searched) #map{filter:blur(1.4px) saturate(.2) brightness(1.04);pointer-events:none}
 #body.swap{animation:swap .22s ease-out}
 @keyframes swap{from{opacity:.45}}
 @keyframes sl{from{transform:translateX(-30px);opacity:.4}}@keyframes sr{from{transform:translateX(30px);opacity:.4}}
-#phone:not(.searched) #ctl{top:calc(50% + 50px)}
+#phone:not(.searched) #ctl{display:none}
