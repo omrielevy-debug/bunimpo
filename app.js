@@ -216,7 +216,16 @@ function setHomeMarker() {
   const el = document.createElement('div'); el.className = 'home';
   el.innerHTML = `<span>${esc(home.label)}</span>${homeSvg(C().ink)}`;
   homeMarker = new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, 4] }).setLngLat([home.lng, home.lat]).addTo(map);
+  liftHome();
 }
+// the home icon stands on the roof: lift it by the building's height as seen from the current camera
+function liftHome() {
+  if (!homeMarker || !home) return;
+  let dy = 0;
+  try { const tr = map.transform, mc = maplibregl.MercatorCoordinate.fromLngLat([home.lng, home.lat]); dy = tr.coordinatePoint(mc, homeH + .4).y - tr.coordinatePoint(mc, 0).y; } catch {}
+  homeMarker.setOffset([0, 4 + (isFinite(dy) ? dy : 0)]);
+}
+map.on('move', liftHome);
 function circle(c, r, n = 72) { const pts = []; for (let i = 0; i <= n; i++) { const a = 2 * Math.PI * i / n; pts.push([c[0] + r / (R * Math.cos(rad(c[1]))) * 180 / Math.PI * Math.sin(a), c[1] + r / R * 180 / Math.PI * Math.cos(a)]); } return pts; }
 function pip(pt, poly) { let ins = false; for (const ring of poly) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi) ins = !ins; } return ins; }
 const inGeom = (pt, g) => g && (g.type === 'Polygon' ? pip(pt, g.coordinates) : g.type === 'MultiPolygon' ? g.coordinates.some(p => pip(pt, p)) : false);
@@ -234,17 +243,34 @@ const label = (g, fallback) => { const a = g?.address || {}; const s = [a.road |
 // ── suggestions while typing (Photon, built on OpenStreetMap for search-as-you-type; Nominatim does not allow it)
 let sugT = null, sugAbort = null;
 const sugBox = $('#sugg');
-function hideSugg() { sugBox.hidden = true; sugBox.innerHTML = ''; }
+function hideSugg() { sugBox.hidden = true; sugBox.innerHTML = ''; hideGhost(); }
+// inline completion: the rest of the first matching address, in grey, after what was typed
+let ghostItem = null;
+function hideGhost() { ghostItem = null; $('#ghost').hidden = true; }
+function showGhost(items) {
+  const typed = $('#q').value, x = items.find(y => y.lbl.startsWith(typed.trimStart()) && y.lbl.length > typed.trim().length);
+  if (!x) { hideGhost(); return; }
+  ghostItem = x;
+  $('#ghost').innerHTML = `<i>${esc(typed)}</i><b>${esc(x.lbl.slice(typed.trimStart().length))}</b>`;
+  $('#ghost').hidden = false;
+}
+function takeGhost() {
+  const x = ghostItem; if (!x) return false; hideSugg();
+  if (x.num) { $('#q').value = x.lbl; $('#q').blur(); goHome(x.c, x.lbl); }
+  else { $('#q').value = x.lbl + ' '; $('#q').focus(); }
+  return true;
+}
+$('#ghost').addEventListener('pointerdown', e => { e.preventDefault(); takeGhost(); });
 $('#q').addEventListener('input', () => {
   clearTimeout(sugT); const v = $('#q').value.trim();
+  hideGhost();
   if (v.length < 2) { hideSugg(); return; }
   sugT = setTimeout(async () => {
     try {
       sugAbort?.abort(); sugAbort = new AbortController();
-      const u = `https://photon.komoot.io/api/?q=${encodeURIComponent(v + ' תל אביב')}&limit=8&bbox=34.739,32.029,34.852,32.147`;
-      const j = await (await fetch(u, { signal: sugAbort.signal })).json();
+      const fs = await photon(v, 8, sugAbort.signal);
       const seen = new Set(), items = [];
-      for (const f of j.features || []) {
+      for (const f of fs) {
         const a = f.properties || {}, num = a.housenumber, street = a.street || (a.osm_key === 'highway' ? a.name : null);
         if (!street) continue;
         const lbl = num ? `${street} ${num}` : street; if (seen.has(lbl)) continue; seen.add(lbl);
@@ -252,6 +278,7 @@ $('#q').addEventListener('input', () => {
         if (items.length >= 5) break;
       }
       if (!items.length || $('#q').value.trim() !== v) { hideSugg(); return; }
+      if (!$('#search').classList.contains('mid')) { showGhost(items); return; }   // at the bottom: complete inside the box, no list
       sugBox.innerHTML = items.map((x, i) => `<button type="button" data-i="${i}" role="option">${ic(x.num ? 'house' : 'pin', 'currentColor', 15)}<span>${esc(x.lbl)}</span>${x.num ? '' : '<small>הוסיפו מספר בית</small>'}</button>`).join('');
       sugBox._items = items; sugBox.hidden = false;
     } catch {}
@@ -271,6 +298,7 @@ $('#sform').addEventListener('submit', async e => {
     else s.classList.add('open');   // in the corner: opens to the right over the tray
     return;
   }
+  if (ghostItem && takeGhost()) return;
   const q = $('#q').value.trim(); if (!q) { $('#q').focus(); return; }
   clearTimeout(sugT); sugAbort?.abort(); hideSugg(); toast('מחפש…');
   let r; try { r = await resolveAddress(q); } catch { toast('החיפוש לא זמין כרגע'); return; }
@@ -284,9 +312,11 @@ $('#sform').addEventListener('submit', async e => {
 // street names compared loosely: no quotes, geresh, "רחוב", spaces or dashes
 const normSt = t => String(t || '').replace(/^(רחוב|רח['׳]?|שדרות|שד['׳]?)\s+/, '').replace(/["'׳״\-\s.]/g, '');
 const parseQ = q => { const m = q.match(/\d+[א-ת]?/); return { st: q.replace(/\d+[א-ת]?/, '').replace(/[,]/g, ' ').trim(), num: m ? m[0] : null }; };
-async function photon(q, limit = 10) {
+async function photon(q, limit = 10, signal) {
   const u = `https://photon.komoot.io/api/?q=${encodeURIComponent(q + ' תל אביב')}&limit=${limit}&bbox=34.739,32.029,34.852,32.147`;
-  return (await (await fetch(u)).json()).features || [];
+  let r = await fetch(u + '&lang=default', { signal });     // local (Hebrew) street names, not the browser's language
+  if (!r.ok) r = await fetch(u, { signal, headers: { 'Accept-Language': 'he' } });
+  return (await r.json()).features || [];
 }
 async function resolveAddress(q) {
   const { st, num } = parseQ(q), want = normSt(st);
@@ -322,7 +352,7 @@ async function goHome(c, lbl) {
   const run = ++cine;
   await closeSearch();
   if (run !== cine) return;
-  home = { lng: c[0], lat: c[1], label: lbl };
+  home = { lng: c[0], lat: c[1], label: lbl }; homeH = 0;
   phone.classList.add('searched');
   tabs = []; act = -1; selId = null; $('#deck').hidden = true; $('#tip').hidden = true; $('#tray').hidden = true; $('#tray').innerHTML = ''; phone.classList.remove('carded');
   map.getSource('sel')?.setData({ type: 'FeatureCollection', features: [] });
@@ -368,7 +398,7 @@ function highlightHome() {
   const hit = cand.find(x => pip(c, x.poly)) || cand.map(x => [x, edgeDist(c, x.poly)]).sort((a, b) => a[1] - b[1])[0][0];
   const r0 = hit.poly[0], cx = r0.reduce((a, q) => a + q[0], 0) / r0.length, cy = r0.reduce((a, q) => a + q[1], 0) / r0.length;
   const poly = hit.poly.map(r => r.map(([x, y]) => [cx + (x - cx) * 1.02, cy + (y - cy) * 1.02]));
-  homeH = hit.f.properties.render_height || 12;
+  homeH = hit.f.properties.render_height || 12; liftHome();
   map.getSource('homebld').setData({ type: 'Feature', geometry: { type: 'Polygon', coordinates: poly }, properties: { h: homeH + .4, b: hit.f.properties.render_min_height || 0 } });
 }
 // ── 2. pick the side of the building with nothing tall between the camera and the house

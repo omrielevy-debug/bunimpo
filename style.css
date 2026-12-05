@@ -36,14 +36,15 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 
 /* search: shrinks left into a circle with a white ring; opens right over the tray */
 #search{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 22px);z-index:7;display:flex;pointer-events:none;transition:bottom .6s cubic-bezier(.65,0,.35,1)}
-#search.mid{bottom:calc(50% - 30px)}
+#search.mid{bottom:calc(54% - 30px)}
 #sform{pointer-events:auto;display:flex;align-items:center;justify-content:flex-end;gap:8px;height:60px;width:100%;flex:none;margin-left:0;padding:6px;box-sizing:border-box;border-radius:999px;overflow:hidden;transition:width .5s cubic-bezier(.65,0,.35,1),margin-left .5s cubic-bezier(.65,0,.35,1),transform .4s cubic-bezier(.65,0,.35,1)}
-#search.mid:not(.open):not(.left) #sform{margin-left:calc(50% - 30px);transform:scale(1.4)}
-#sform input{flex:1;border:0;background:transparent;font:16px Heebo,sans-serif;color:var(--ink);outline:0;padding:0 10px;min-width:0;transition:opacity .2s}
+#search.mid:not(.open):not(.left) #sform{margin-left:calc(50% - 30px);transform:scale(1.6667)}
+#sform .qw{flex:1;position:relative;display:flex;min-width:0;height:100%;align-items:center}
+#sform input{flex:1;height:100%;border:0;background:transparent;font:16px Heebo,sans-serif;color:var(--ink);outline:0;padding:0 10px;min-width:0;transition:opacity .2s}
 #sform input::placeholder{color:var(--mut)}
 .go{width:46px;height:46px;flex:none;border-radius:50%;background:var(--acc);display:flex;align-items:center;justify-content:center}
 #search:not(.open) #sform{width:60px}
-#search:not(.open) #sform input{display:none}
+#search:not(.open) #sform .qw{display:none}
 #search:not(.open) .go{box-shadow:0 8px 20px rgba(var(--accR),.4)}
 
 /* icon tray: one glass strip, small icons with air between them */
@@ -141,7 +142,7 @@ a.btn{text-decoration:none;gap:6px}
 #sugg .nf{padding:8px 12px 4px;font-size:13px;color:var(--sub);font-weight:700}
 
 /* the tip joining the card to its icon */
-#tip{position:absolute;width:22px;z-index:6;pointer-events:none;background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);clip-path:polygon(0 0,100% 0,50% 100%);transition:left .3s cubic-bezier(.2,.8,.2,1)}
+#tip{position:absolute;width:22px;z-index:6;pointer-events:none;background:rgba(255,255,255,.8);clip-path:polygon(0 0,100% 0,50% 100%);transition:left .3s cubic-bezier(.2,.8,.2,1)}
 #tip.tin{animation:tipIn .35s .25s cubic-bezier(.2,.8,.2,1) both}
 @keyframes tipIn{from{clip-path:polygon(0 0,100% 0,50% 0)}to{clip-path:polygon(0 0,100% 0,50% 100%)}}
 #deck.going{opacity:.55;transition:opacity .15s}
@@ -149,3 +150,16 @@ a.btn{text-decoration:none;gap:6px}
 #tray .xb .cdot{width:12px;height:12px;border-radius:50%;border:2px solid #fff;display:block}
 #tray .xb .xx{position:absolute;top:-5px;left:-5px;width:17px;height:17px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;line-height:17px;text-align:center;font-weight:700}
 #tray .xb{animation:pop .35s cubic-bezier(.2,.8,.2,1) both}
+
+/* no browser focus ring on the tray icons: the active one is marked by white and the tip */
+#tray button{outline:none;-webkit-tap-highlight-color:transparent}
+/* suggestions: below the box while it sits in the middle */
+#search.mid #sugg{bottom:auto;top:70px}
+/* inline completion at the bottom */
+#ghost{position:absolute;inset:0;padding:0 10px;display:flex;align-items:center;font:16px Heebo,sans-serif;white-space:pre;overflow:hidden;pointer-events:none;direction:rtl}
+#ghost i{font-style:normal;visibility:hidden}
+#ghost b{font-weight:400;color:var(--mut);pointer-events:auto;cursor:pointer}
+/* radar: one slow ring from behind the opening circle, stops once it is tapped */
+#radar{position:absolute;left:50%;top:30px;width:100px;height:100px;margin:-50px 0 0 -50px;border-radius:50%;border:2px solid var(--acc);opacity:0;pointer-events:none;display:none}
+#search.mid:not(.open):not(.left) #radar{display:block;animation:radar 2.5s cubic-bezier(.2,.6,.3,1) infinite}
+@keyframes radar{0%{transform:scale(1);opacity:.55}80%{opacity:0}100%{transform:scale(2.8);opacity:0}}
