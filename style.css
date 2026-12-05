@@ -148,3 +148,4 @@ textarea{width:100%;min-height:80px;border-radius:12px;border:1px solid rgba(var
 #sugg small{margin-inline-start:auto;font-size:11px;color:var(--mut)}
 #search:not(.open) #sugg{display:none}
 a.btn{text-decoration:none;gap:6px}
+#sugg .nf{padding:8px 12px 4px;font-size:13px;color:var(--sub);font-weight:700}

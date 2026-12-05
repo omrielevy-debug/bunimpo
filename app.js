@@ -272,20 +272,57 @@ $('#sform').addEventListener('submit', async e => {
     return;
   }
   const q = $('#q').value.trim(); if (!q) { $('#q').focus(); return; }
-  $('#q').blur(); toast('מחפש…');
-  let g; try { g = await geocode(q); } catch { toast('החיפוש לא זמין כרגע'); return; }
-  if (!g) { toast('לא מצאתי את הכתובת בתל אביב-יפו'); return; }
-  goHome([+g.lon, +g.lat], label(g, q));
+  clearTimeout(sugT); sugAbort?.abort(); hideSugg(); toast('מחפש…');
+  let r; try { r = await resolveAddress(q); } catch { toast('החיפוש לא זמין כרגע'); return; }
+  if (r.c) { $('#q').blur(); goHome(r.c, r.lbl); return; }
+  // nothing that really matches: say so and offer close options instead of flying somewhere else
+  $('#toast').hidden = true;
+  sugBox.innerHTML = `<div class="nf">לא מצאתי את ״${esc(q)}״${r.alts.length ? '. אולי:' : ' בתל אביב-יפו'}</div>` + r.alts.map((x, i) => `<button type="button" data-i="${i}" role="option">${ic(x.num ? 'house' : 'pin', 'currentColor', 15)}<span>${esc(x.lbl)}</span>${x.num ? '' : '<small>הוסיפו מספר בית</small>'}</button>`).join('');
+  sugBox._items = r.alts; sugBox.hidden = false;
 });
+
+// street names compared loosely: no quotes, geresh, "רחוב", spaces or dashes
+const normSt = t => String(t || '').replace(/^(רחוב|רח['׳]?|שדרות|שד['׳]?)\s+/, '').replace(/["'׳״\-\s.]/g, '');
+const parseQ = q => { const m = q.match(/\d+[א-ת]?/); return { st: q.replace(/\d+[א-ת]?/, '').replace(/[,]/g, ' ').trim(), num: m ? m[0] : null }; };
+async function photon(q, limit = 10) {
+  const u = `https://photon.komoot.io/api/?q=${encodeURIComponent(q + ' תל אביב')}&limit=${limit}&bbox=34.739,32.029,34.852,32.147`;
+  return (await (await fetch(u)).json()).features || [];
+}
+async function resolveAddress(q) {
+  const { st, num } = parseQ(q), want = normSt(st);
+  const same = name => { const n = normSt(name); return n && want && (n === want || n.startsWith(want) || want.startsWith(n)); };
+  let feats = []; try { feats = await photon(q); } catch {}
+  const alts = [], seen = new Set();
+  for (const f of feats) { const a = f.properties || {}, street = a.street || (a.osm_key === 'highway' ? a.name : null); if (!street) continue; const lbl = a.housenumber ? `${street} ${a.housenumber}` : street; if (seen.has(lbl)) continue; seen.add(lbl); alts.push({ lbl, num: !!a.housenumber, c: f.geometry.coordinates, street, hn: a.housenumber }); }
+  // 1) exact street and number
+  const exact = alts.find(x => same(x.street) && num && String(x.hn) === num);
+  if (exact) return { c: exact.c, lbl: exact.lbl };
+  // 2) the city's address search, accepted only if the street it returns is the one typed
+  try {
+    const g = await geocode(q);
+    if (g && same(g.address?.road || g.address?.pedestrian || g.address?.footway)) return { c: [+g.lon, +g.lat], lbl: label(g, q) };
+  } catch {}
+  // 3) the right street without that number: use the street itself only if no number was asked
+  const st1 = alts.find(x => same(x.street) && !x.num);
+  if (st1 && !num) return { c: st1.c, lbl: st1.lbl };
+  return { alts: alts.slice(0, 5) };
+}
 
 const moveDone = fn => new Promise(r => { map.once('moveend', r); fn(); });
 const idleOr = ms => new Promise(r => { const t = setTimeout(r, ms); map.once('idle', () => { clearTimeout(t); r(); }); });
 let cine = 0;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function closeSearch() {
+  const sb = $('#search'), wasOpen = sb.classList.contains('open');
+  sb.classList.remove('open'); $('#q').blur(); hideSugg(); $('#toast').hidden = true;
+  if (wasOpen) await wait(520);                                     // the box shrinks into the circle
+  if (sb.classList.contains('mid')) { sb.classList.remove('mid', 'left'); phone.classList.add('searched'); await wait(650); }   // then the circle drops to its corner
+}
 async function goHome(c, lbl) {
   const run = ++cine;
+  await closeSearch();
+  if (run !== cine) return;
   home = { lng: c[0], lat: c[1], label: lbl };
-  const sb = $('#search'); sb.classList.remove('open'); $('#q').blur(); hideSugg();
-  if (sb.classList.contains('mid')) setTimeout(() => sb.classList.remove('mid', 'left'), 520);   // close first, then move down
   phone.classList.add('searched');
   tabs = []; act = -1; minAll = false; mini.clear(); selId = null; $('#deck').hidden = true; $('#minbar').hidden = true; $('#tray').hidden = true; phone.classList.remove('carded');
   map.getSource('sel')?.setData({ type: 'FeatureCollection', features: [] });
