@@ -464,10 +464,63 @@ function shareText() {
   t += m ? (m.kind === 'site' && !p ? 'יש כאן אתר בנייה פעיל' : `התחדשות בניינית (תמ״א 38) · ${m.stage}`) : 'לא נמצאה בקשה לתמ״א 38 בנתוני העירייה';
   if (e && !e.note && !e.done) t += `. צפי לאכלוס: ${e.lo === e.hi ? e.lo : `${e.lo}–${e.hi}`} (הערכה)`;
   if (homePlan) t += `. בתחום תכנית פינוי בינוי`;
-  const url = `${location.origin}${location.pathname}?a=${home.lng.toFixed(6)},${home.lat.toFixed(6)}&l=${encodeURIComponent(home.label)}`;
-  return `${t}\n${url}`;
+  return `${t}\n${shareUrl()}`;
 }
-const shareBtn = () => `<a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(shareText())}" target="_blank" rel="noopener">${ic('chat', 'currentColor', 16)}&nbsp;שיתוף בוואטסאפ</a>`;
+const shareBtn = () => `<button class="btn ghost" id="shareImg">${ic('chat', 'currentColor', 16)}&nbsp;שיתוף</button>`;
+const shareUrl = () => `${location.origin}${location.pathname}?a=${home.lng.toFixed(6)},${home.lat.toFixed(6)}&l=${encodeURIComponent(home.label)}`;
+// ── the shared image: a square card with the building's details, drawn in the current palette
+const plain = s => String(s ?? '').replace(/[\u2066-\u2069]/g, '').replace(/(\d)–(\d)/g, '$1-$2');   // a plain hyphen keeps year ranges in order in RTL
+function wrapLines(ctx, text, w) {
+  const out = []; let line = '';
+  for (const word of plain(text).split(' ')) { const t = line ? line + ' ' + word : word; if (ctx.measureText(t).width > w && line) { out.push(line); line = word; } else line = t; }
+  if (line) out.push(line); return out;
+}
+async function shareImage() {
+  try { await Promise.all(['400 30px Heebo', '700 30px Heebo', '800 30px Heebo'].map(f => document.fonts.load(f))); } catch {}
+  const S = 1080, cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const g = cv.getContext('2d'), c = C(), R = S - 90, W = S - 180;
+  g.direction = 'rtl'; g.textAlign = 'right'; g.textBaseline = 'alphabetic';
+  const m = homeMatch, p = m && (m.kind === 'permit' ? m.o : m.permit), e = m && estimate(m);
+  const h = [home.lng, home.lat], list = D.feats.filter(f => f !== homeMatch).map(f => [f, dist(h, f.c)]).filter(x => x[1] <= 300).sort((a, b) => a[1] - b[1]);
+  // laid out twice: once to measure, once to draw, so the card fits its content and the whole block sits in the middle
+  const paint = (dry, top) => {
+    let y = top + 88;
+    const text = (t, font, color, gap, maxLines = 3) => { g.font = font; g.fillStyle = color; for (const l of wrapLines(g, t, W).slice(0, maxLines)) { if (!dry) g.fillText(l, R, y); y += gap; } };
+    const head = (t, color) => { y += 22; if (!dry) { g.fillStyle = color; g.beginPath(); g.arc(R - 9, y - 13, 9, 0, 7); g.fill(); g.font = '700 30px Heebo'; g.fillStyle = c.label; g.fillText(t, R - 30, y); } y += 50; };
+    text(home.label, '800 58px Heebo', c.ink, 70, 2);
+    head('הבניין', c.build);
+    if (m) {
+      text(m.kind === 'site' && !p ? 'יש כאן אתר בנייה פעיל' : `התחדשות בניינית (תמ״א 38) · ${m.stage}`, '700 36px Heebo', c.ink, 48, 2);
+      text(`צפי לאכלוס: ${estTxt(e)}${e && !e.done && !e.note ? ' (הערכה)' : ''}`, '400 32px Heebo', c.ink, 46, 2);
+    } else text('לא נמצאה בקשה לתמ״א 38 או בנייה פעילה בנתוני העירייה', '400 32px Heebo', c.ink, 46, 2);
+    text(homePlan ? `בתחום תכנית פינוי בינוי: ${homePlan.status || homePlan.name || ''}` : 'פינוי בינוי: לא נמצאה תכנית', '400 32px Heebo', c.ink, 46, 2);
+    head('בנייה בסביבה', c.ren);
+    if (list.length) {
+      text(`${list.length} פרויקטים ברדיוס 300 מ׳`, '700 36px Heebo', c.ink, 48, 1);
+      const [f, d] = list[0];
+      text(`הקרוב: ${CAT[f.cat]} · ${f.stage} · ${fmtM(d)}`, '400 32px Heebo', c.ink, 46, 2);
+    } else text('אין פרויקטים רשומים ברדיוס 300 מ׳', '400 32px Heebo', c.ink, 46, 1);
+    head('דיירים', c.zone);
+    text('עוד אין תגובות דיירים לבניין הזה', '400 32px Heebo', c.ink, 46, 1);
+    return y - 46 + 56;                                   // bottom edge of the card
+  };
+  const cardH = paint(true, 0), blockH = 96 + cardH + 70, t0 = Math.max(30, (S - blockH) / 2), cardTop = t0 + 96;
+  g.fillStyle = c.land; g.fillRect(0, 0, S, S);
+  g.fillStyle = c.ink; g.font = '800 54px Heebo'; g.fillText('בוניםפה?', R, t0 + 56);
+  g.beginPath(); g.roundRect(54, cardTop, S - 108, cardH, 44); g.fillStyle = 'rgba(255,255,255,.88)'; g.fill();
+  paint(false, cardTop);
+  g.font = '400 26px Heebo'; g.fillStyle = c.label; g.fillText(`נתוני עיריית תל אביב-יפו · ${new Date().toLocaleDateString('he-IL')}`, R, cardTop + cardH + 56);
+  return await new Promise(res => cv.toBlob(res, 'image/png'));
+}
+let shareFile = null;
+async function prepareShare() { shareFile = null; const b = await shareImage(); shareFile = b && new File([b], 'בוניםפה.png', { type: 'image/png' }); }
+async function doShare() {
+  const f = shareFile || (await prepareShare(), shareFile);
+  const text = `${home.label} · בוניםפה?\n${shareUrl()}`;
+  if (f && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], text }); } catch {} return; }
+  if (f) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  try { await navigator.clipboard.writeText(shareUrl()); toast('התמונה ירדה והקישור הועתק'); } catch { toast('התמונה ירדה'); }
+}
 
 // ───────── cards
 const CARDS = [
@@ -667,6 +720,7 @@ function bindBody() {
   const r = $('#sunR'); if (r) { const n = new Date(); r.value = Math.min(21, Math.max(5, n.getHours() + n.getMinutes() / 60)); r.oninput = drawSun; drawSun(); }
   if ($('#aM')) { $('#aM').onclick = () => { aptN = Math.max(1, aptN - 1); drawApt(); }; $('#aP').onclick = () => { aptN++; drawApt(); }; $('#aLook').onclick = () => street([home.lng, home.lat], aptInfo(aptN).side[1]); drawApt(); }
   if ($('#compose')) $('#compose').onclick = compose;
+  if ($('#shareImg')) { $('#shareImg').onclick = doShare; prepareShare(); }
   $('#body').querySelectorAll('[data-f]').forEach(el => el.onclick = () => { const f = D.feats.find(x => x.id === el.dataset.f); if (f) openProject(f); });
   const x = curX();
   if ($('#tBack')) $('#tBack').onclick = () => { const t = curTab(); if (t.sub?.f) clearSel(); delete t.sub; renderDeck(); };
