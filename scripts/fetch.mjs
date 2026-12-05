@@ -58,7 +58,17 @@ function roundGeom(g) {
   return { type: g.type, coordinates: rr(g.coordinates) };
 }
 const yes = v => v != null && /^(1|y|yes|כן|true|t)$/i.test(String(v).trim());
-const day = v => v == null || v === '' ? null : (typeof v === 'number' ? new Date(v) : new Date(v)).toISOString().slice(0, 10);
+// Dates arrive as epoch ms, ISO text or dd/mm/yyyy; anything unreadable becomes null.
+function day(v) {
+  if (v == null || v === '') return null;
+  let d;
+  if (typeof v === 'number' || /^-?\d{9,}$/.test(String(v))) d = new Date(Number(v));
+  else {
+    const m = String(v).trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
+    d = m ? new Date(Date.UTC(+m[3], +m[2] - 1, +m[1])) : new Date(v);
+  }
+  return isNaN(d) || d.getUTCFullYear() < 1900 || d.getUTCFullYear() > 2100 ? null : d.toISOString().slice(0, 10);
+}
 const txt = (v, n = 180) => v == null ? null : String(v).replace(/\s+/g, ' ').trim().slice(0, n) || null;
 
 await mkdir('data', { recursive: true });
@@ -67,6 +77,7 @@ const now = new Date().toISOString();
 // 1) Building permit requests (772): status, TAMA 38 flags, process dates.
 const P = await layer(772, ['oid_permit', 'request_num', 'permission_date', 'expiry_date', 'open_request', 'building_num', 'sw_tama_38', 'sw_tama_38_chadash', 'sw_tama_38_tosefet', 'sug_bakasha', 'tochen_bakasha', 'finished', 'occupation', 'tr_hathalat_bniya', 'protected', 'building_stage', 'request_stage', 'yechidot_diyur', 'addresses', 'ms_tik_binyan', 'url_hadmaya'], 'oid_permit');
 const permits = [];
+console.log('sample dates', JSON.stringify(Object.fromEntries(['open_request','permission_date','tr_hathalat_bniya','finished','occupation'].map(k => [k, P.find(f => f.properties?.[k] != null)?.properties[k]]))));
 for (const f of P) {
   const a = f.properties || {};
   if (yes(a.protected)) continue;
