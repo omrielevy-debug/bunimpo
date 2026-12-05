@@ -1,3 +1,4 @@
+window.addEventListener('error', e => { const s = document.getElementById('status'); if (s) s.textContent = 'שגיאה: ' + (e.message || e.error); });
 {
 // ───────── basics
 const $ = s => document.querySelector(s);
@@ -65,6 +66,9 @@ function style() {
   };
 }
 
+let mapOk = true;
+try { const c = document.createElement('canvas'); mapOk = !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { mapOk = false; }
+if (!mapOk) document.getElementById('status').textContent = 'הדפדפן הזה לא מציג מפות תלת מימד (WebGL כבוי).';
 const map = new maplibregl.Map({
   container: 'map', style: style(), center: [34.785, 32.08], zoom: 12.4, pitch: 48, bearing: -12,
   attributionControl: false, maxPitch: 85, dragRotate: true, touchPitch: true
