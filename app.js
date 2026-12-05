@@ -341,7 +341,7 @@ const R_ = {
     const P = placesCache || findPlaces() || {}, rows = [];
     for (const k of ['market', 'bar', 'food', 'rail']) for (const p of P[k] || []) rows.push(row(`${ic(k, 'currentColor', 14)} ${esc(p.nm)}`, `${p.min} דק׳`, `${PT[k]} · ${fmtM(p.d)} הליכה`));
     const z = parkingZone();
-    rows.push(row('חניה', z ? `אזור ${esc(z.label || z.zone)}` : 'לא ידוע', `<a class="lnk" href="https://www.tel-aviv.gov.il/Residents/Transportation/Pages/ParkingArrangements.aspx" target="_blank" rel="noopener">הסדרי חניה ותו חניה באתר העירייה ↗</a>`));
+    rows.push(row('חניה', z ? esc(/אזור/.test(z.label || '') ? z.label : `אזור ${z.label || z.zone}`) : 'לא ידוע', `<a class="lnk" href="https://www.tel-aviv.gov.il/Residents/Transportation/Pages/ParkingArrangements.aspx" target="_blank" rel="noopener">הסדרי חניה ותו חניה באתר העירייה ↗</a>`));
     const leg = Object.entries(PT).map(([k, n]) => `<span class="sw"><span style="width:18px;height:18px;border-radius:50%;background:var(--ink);display:inline-flex;align-items:center;justify-content:center">${ic(k, '#fff', 10)}</span>${n}</span>`).join('');
     return (rows.length > 1 ? '' : '<div class="empty">לא מצאתי מקומות במרחק הליכה במפה. נסו להתקרב.</div>') + rows.join('') + `<div class="legend">${leg}</div>`;
   },
