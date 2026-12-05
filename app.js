@@ -1,0 +1,540 @@
+{
+// ───────── basics
+const $ = s => document.querySelector(s);
+const phone = $('#phone');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const R = 6371000, rad = d => d * Math.PI / 180;
+const dist = (a, b) => { const dLat = rad(b[1] - a[1]), dLng = rad(b[0] - a[0]); const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[1])) * Math.cos(rad(b[1])) * Math.sin(dLng / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+const fmtM = m => m < 1000 ? `${Math.round(m / 10) * 10} מ׳` : `${(m / 1000).toFixed(1)} ק״מ`;
+const nearWord = m => m <= 50 ? 'צמוד' : m <= 150 ? 'קרוב' : 'בסביבה';
+const thisYear = new Date().getFullYear();
+const rng = (a, b) => a === b ? `${a}` : `\u2066${a}–${b}\u2069`;
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+let toastT; const toast = t => { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 2600); };
+
+const IC = {
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  house: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>',
+  crane: '<path d="M6 21V4h2v17M6 4h14M16 4v5M4 21h6"/><path d="M14 9h4v3h-4z"/>',
+  pin: '<path d="M12 21c-4-5-7-8.5-7-12a7 7 0 0 1 14 0c0 3.5-3 7-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+  door: '<path d="M5 21V3h14v18M3 21h18"/><path d="M9 7h6v5H9z"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+  bar: '<path d="M5 5h14l-7 8z"/><path d="M12 13v6M8 19h8"/>',
+  food: '<path d="M7 3v18M4 3v5c0 2 6 2 6 0V3"/><path d="M17 3c-3 3-3 7 0 9v9"/>',
+  market: '<path d="M3 4h3l2 11h10l2-7H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
+  rail: '<rect x="6" y="3" width="12" height="13" rx="3"/><path d="M6 10h12M8 21l2-5M16 21l-2-5"/>'
+};
+const ic = (n, c = 'currentColor', s = 18, w = 2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+const homeSvg = (c, s = 1) => `<svg width="${44 * s}" height="${56 * s}" viewBox="0 0 44 56" aria-hidden="true"><path d="M22 52l-6-9h12z" fill="${c}"/><circle cx="22" cy="24" r="19" fill="${c}" stroke="#fff" stroke-width="3"/><path d="M14 25l8-7 8 7v8H14z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><path d="M20 33v-4h4v4" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`;
+
+// ───────── palettes (map + UI)
+const PAL = {
+  p2: { land: '#E2DDD3', road: '#F2EFE9', major: '#F7F4EF', casing: '#D6CFC4', bld: '#D3CCBF', park: '#CBD6C1', water: '#A7BFCB', label: '#8E8794', ink: '#24202A', build: '#9B2C6E', zone: '#5E1A44', ren: '#D48FB8', neu: '#B4ADA3' },
+  p3: { land: '#D9DCDF', road: '#EEF0F2', major: '#F4F6F8', casing: '#C3C8CE', bld: '#C9CDD2', park: '#C3D3C4', water: '#8FB3CC', label: '#7E8590', ink: '#161A22', build: '#2348C8', zone: '#14286E', ren: '#8EA6F0', neu: '#A9AFB6' }
+};
+let pal = store.get('pal') === 'p3' ? 'p3' : 'p2';
+phone.dataset.pal = pal;
+const C = () => PAL[pal];
+const CAT = { build: 'בבנייה', ren: 'התחדשות בניינית', zone: 'פינוי בינוי' };
+const catColor = k => C()[k];
+
+// ───────── map
+maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js', true);
+const name = ['coalesce', ['get', 'name:he'], ['get', 'name']];
+const MAJOR = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary'];
+function style() {
+  const p = C();
+  return {
+    version: 8,
+    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
+    layers: [
+      { id: 'bg', type: 'background', paint: { 'background-color': p.land } },
+      { id: 'green', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['in', ['get', 'class'], ['literal', ['grass', 'wood']]], paint: { 'fill-color': p.park } },
+      { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': p.park } },
+      { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': p.water } },
+      { id: 'casing', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['in', ['get', 'class'], ['literal', MAJOR]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': p.casing, 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 10, 1.5, 16, 13, 19, 34] } },
+      { id: 'minor', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['in', ['get', 'class'], ['literal', ['minor', 'service', 'street', 'living_street']]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': p.road, 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 12, .6, 16, 7, 19, 22] } },
+      { id: 'major', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['in', ['get', 'class'], ['literal', MAJOR]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': p.major, 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 10, 1, 16, 11, 19, 30] } },
+      { id: 'rail', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['in', ['get', 'class'], ['literal', ['rail', 'transit']]], paint: { 'line-color': p.neu, 'line-width': 1.4, 'line-dasharray': [3, 2] } },
+      { id: 'bld', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 13, paint: { 'fill-extrusion-color': p.bld, 'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14.5, 0, 16, ['coalesce', ['get', 'render_height'], 10]], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': .92 } },
+      { id: 'street-names', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 14, layout: { 'symbol-placement': 'line', 'text-field': name, 'text-font': ['Noto Sans Regular'], 'text-size': 11 }, paint: { 'text-color': p.label, 'text-halo-color': p.land, 'text-halo-width': 1.4 } },
+      { id: 'hoods', type: 'symbol', source: 'omt', 'source-layer': 'place', filter: ['in', ['get', 'class'], ['literal', ['suburb', 'neighbourhood', 'quarter']]], minzoom: 12, maxzoom: 15.5, layout: { 'text-field': name, 'text-font': ['Noto Sans Bold'], 'text-size': 11 }, paint: { 'text-color': p.label, 'text-halo-color': p.land, 'text-halo-width': 1.6 } }
+    ]
+  };
+}
+
+const map = new maplibregl.Map({
+  container: 'map', style: style(), center: [34.785, 32.08], zoom: 12.4, pitch: 48, bearing: -12,
+  attributionControl: false, maxPitch: 85, dragRotate: true, touchPitch: true
+});
+map.touchZoomRotate.enableRotation();
+
+function paintPal() {
+  const p = C();
+  const set = (l, k, v) => map.getLayer(l) && map.setPaintProperty(l, k, v);
+  set('bg', 'background-color', p.land); set('green', 'fill-color', p.park); set('park', 'fill-color', p.park); set('water', 'fill-color', p.water);
+  set('casing', 'line-color', p.casing); set('minor', 'line-color', p.road); set('major', 'line-color', p.major); set('rail', 'line-color', p.neu);
+  set('bld', 'fill-extrusion-color', p.bld);
+  for (const l of ['street-names', 'hoods']) { set(l, 'text-color', p.label); set(l, 'text-halo-color', p.land); }
+  set('cl-halo', 'circle-color', p.build); set('cl', 'circle-color', p.build);
+  set('pt', 'circle-color', ['match', ['get', 'cat'], 'build', p.build, 'zone', p.zone, p.ren]);
+  set('plans-fill', 'fill-color', ['case', ['get', 'pinui'], p.zone, p.ren]); set('plans-line', 'line-color', ['case', ['get', 'pinui'], p.zone, p.ren]);
+  set('rings', 'line-color', ['match', ['get', 'r'], 50, p.build, 150, p.ren, p.neu]);
+  set('sel', 'circle-stroke-color', p.ink);
+  document.querySelector('meta[name=theme-color]').content = p.land;
+  renderTags(true); if (home) { setHomeMarker(); renderDeck(); }
+}
+
+// ───────── data
+const D = { projects: [], sites: [], plans: { type: 'FeatureCollection', features: [] }, parking: null, stats: null, updated: null, feats: [] };
+async function getJ(u) { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status); return r.json(); }
+const status = t => $('#status').textContent = t;
+async function loadData() {
+  status('טוען נתוני עירייה…');
+  try {
+    const [pj, sj, pl, pk, st] = await Promise.all([getJ('data/projects.json'), getJ('data/sites.json'), getJ('data/plans.geojson'), getJ('data/parking.geojson'), getJ('data/stats.json')]);
+    D.projects = pj.items; D.sites = sj.items; D.plans = pl; D.parking = pk; D.stats = st; D.updated = pj.updated;
+    const d = new Date(pj.updated);
+    status(`נתוני עיריית תל אביב-יפו · עודכנו ${d.toLocaleDateString('he-IL')}`);
+  } catch (e) {
+    status('נתוני העירייה עוד לא נמשכו. הם יגיעו אחרי ההרצה הראשונה של האוטומציה.');
+  }
+  buildFeats();
+}
+
+const STAGES = ['הוגשה בקשה', 'התקבל היתר', 'בבנייה', 'גמר בנייה', 'אכלוס'];
+const stageIdx = p => p.d.occ ? 4 : p.d.done ? 3 : p.d.start ? 2 : p.d.permit ? 1 : 0;
+function buildFeats() {
+  const f = [], siteFiles = new Set();
+  for (const s of D.sites) {
+    if (s.file) siteFiles.add(String(s.file));
+    f.push({ id: 's' + s.id, cat: 'build', c: s.c, kind: 'site', o: s, stage: s.stage || 'אתר בנייה פעיל', addr: s.addr });
+  }
+  for (const p of D.projects) {
+    const i = stageIdx(p);
+    const building = i === 2;
+    if (building && p.file && siteFiles.has(String(p.file))) { const s = f.find(x => x.kind === 'site' && String(x.o.file) === String(p.file)); if (s) s.permit = p; continue; }
+    f.push({ id: 'p' + p.id, cat: building ? 'build' : 'ren', c: p.c, kind: 'permit', o: p, stage: STAGES[i], addr: p.addr });
+  }
+  for (const pl of D.plans.features) {
+    const a = pl.properties; if (!a.pinui || !a.c) continue;
+    f.push({ id: 't' + a.id, cat: 'zone', c: a.c, kind: 'plan', o: a, stage: a.status || 'תכנית', addr: a.name });
+  }
+  D.feats = f;
+  const fc = { type: 'FeatureCollection', features: f.map((x, i) => ({ type: 'Feature', id: i, geometry: { type: 'Point', coordinates: x.c }, properties: { i, cat: x.cat } })) };
+  const go = () => { map.getSource('proj').setData(fc); map.getSource('plans').setData(D.plans); renderTags(true); };
+  ready ? go() : map.once('style.load', go);
+}
+
+// how long similar projects took, and an estimate for one project
+function estimate(x) {
+  const S = D.stats?.tama?.open_occ?.n > 15 ? D.stats.tama : D.stats?.all;
+  if (!S) return null;
+  let p = x.kind === 'permit' ? x.o : x.permit;
+  if (x.kind === 'plan') return { note: 'לפינוי בינוי עדיין אין מספיק נתונים כדי להעריך' };
+  let base, span;
+  if (p) {
+    const i = stageIdx(p);
+    if (i >= 4) return { done: true, txt: `אוכלס ב-${new Date(p.d.occ).getFullYear()}` };
+    if (i === 3) return { done: true, txt: 'הבנייה הסתיימה' };
+    [base, span] = i === 2 ? [p.d.start, S.start_occ] : i === 1 ? [p.d.permit, S.permit_occ] : [p.d.open, S.open_occ];
+  } else if (x.kind === 'site' && x.o.start) [base, span] = [x.o.start, S.start_occ];
+  if (!base || !span?.p25) return null;
+  const y0 = new Date(base).getFullYear() + new Date(base).getMonth() / 12;
+  let lo = Math.round(y0 + span.p25), hi = Math.round(y0 + span.p75);
+  const late = hi < thisYear;
+  lo = Math.max(lo, thisYear); hi = Math.max(hi, lo);
+  const hist = S.open_occ?.p25 ? `בפרויקטים דומים בעיר עברו ${rng(S.open_occ.p25, S.open_occ.p75)} שנים מהגשת הבקשה ועד אכלוס` : '';
+  return { lo, hi, late, hist, n: span.n };
+}
+const estTxt = e => !e ? 'אין מספיק נתונים להערכה' : e.note ? e.note : e.done ? e.txt : rng(e.lo, e.hi);
+
+// ───────── layers for our data
+let ready = false;
+map.once('style.load', () => {
+  ready = true;
+  const p = C();
+  map.addSource('plans', { type: 'geojson', data: D.plans });
+  map.addLayer({ id: 'plans-fill', type: 'fill', source: 'plans', minzoom: 13, filter: ['==', ['get', 'pinui'], true], paint: { 'fill-color': p.zone, 'fill-opacity': .08 } }, 'bld');
+  map.addLayer({ id: 'plans-line', type: 'line', source: 'plans', minzoom: 13, filter: ['==', ['get', 'pinui'], true], paint: { 'line-color': p.zone, 'line-width': 1.5, 'line-dasharray': [2, 2], 'line-opacity': .6 } }, 'bld');
+  map.addSource('rings', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'rings', type: 'line', source: 'rings', paint: { 'line-color': ['match', ['get', 'r'], 50, p.build, 150, p.ren, p.neu], 'line-width': ['match', ['get', 'r'], 50, 3, 150, 2.5, 2], 'line-dasharray': [3, 2] } });
+  map.addSource('proj', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterMaxZoom: 13, clusterRadius: 48 });
+  map.addLayer({ id: 'cl-halo', type: 'circle', source: 'proj', filter: ['has', 'point_count'], paint: { 'circle-color': p.build, 'circle-opacity': .18, 'circle-radius': ['step', ['get', 'point_count'], 24, 20, 29, 60, 34] } });
+  map.addLayer({ id: 'cl', type: 'circle', source: 'proj', filter: ['has', 'point_count'], paint: { 'circle-color': p.build, 'circle-radius': ['step', ['get', 'point_count'], 16, 20, 20, 60, 24], 'circle-stroke-width': 3, 'circle-stroke-color': '#fff' } });
+  map.addLayer({ id: 'cl-n', type: 'symbol', source: 'proj', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
+  map.addLayer({ id: 'pt', type: 'circle', source: 'proj', maxzoom: 16, filter: ['!', ['has', 'point_count']], paint: { 'circle-color': ['match', ['get', 'cat'], 'build', p.build, 'zone', p.zone, p.ren], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 4, 16, 7], 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' } });
+  map.addSource('sel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'sel', type: 'circle', source: 'sel', paint: { 'circle-radius': 13, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 3, 'circle-stroke-color': p.ink } });
+  loadData();
+});
+
+map.on('click', 'cl', e => { const f = e.features[0]; map.getSource('proj').getClusterExpansionZoom(f.properties.cluster_id).then(z => map.easeTo({ center: f.geometry.coordinates, zoom: z + .3 })); });
+map.on('click', 'pt', e => { e.preventDefault(); openTag(D.feats[e.features[0].properties.i]); });
+for (const l of ['cl', 'pt']) { map.on('mouseenter', l, () => map.getCanvas().style.cursor = 'pointer'); map.on('mouseleave', l, () => map.getCanvas().style.cursor = ''); }
+
+// ───────── tags at close zoom (labels like "פינוי בינוי · 140 מ׳")
+const tagMarkers = new Map(); let selId = null;
+function renderTags(force) {
+  const show = map.getZoom() >= 16 && !phone.classList.contains('street');
+  const want = new Set();
+  if (show) {
+    const b = map.getBounds(), ctr = map.getCenter().toArray();
+    D.feats.filter(f => b.contains(f.c) && !(home && dist([home.lng, home.lat], f.c) < 15)).map(f => [f, dist(ctr, f.c)]).sort((a, b) => a[1] - b[1]).slice(0, 30).forEach(([f]) => want.add(f.id));
+  }
+  for (const [id, m] of tagMarkers) if (!want.has(id) || force) { m.remove(); tagMarkers.delete(id); }
+  for (const id of want) {
+    if (tagMarkers.has(id)) continue;
+    const f = D.feats.find(x => x.id === id);
+    const el = document.createElement('div');
+    el.className = 'tag' + (id === selId ? ' sel' : '');
+    const d = home ? ` · ${fmtM(dist([home.lng, home.lat], f.c))}` : '';
+    el.innerHTML = `<i style="background:${catColor(f.cat)}"></i>${esc(CAT[f.cat])}${esc(d)}`;
+    el.addEventListener('click', ev => { ev.stopPropagation(); openTag(f); });
+    tagMarkers.set(id, new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -4] }).setLngLat(f.c).addTo(map));
+  }
+}
+map.on('moveend', () => renderTags());
+map.on('zoomend', () => renderTags());
+
+// ───────── home, search
+let home = null, homeMarker = null, homeMatch = null, homePlan = null;
+function setHomeMarker() {
+  homeMarker?.remove();
+  const el = document.createElement('div'); el.className = 'home';
+  el.innerHTML = `<span>${esc(home.label)}</span>${homeSvg(C().ink)}`;
+  homeMarker = new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, 4] }).setLngLat([home.lng, home.lat]).addTo(map);
+}
+function circle(c, r, n = 72) { const pts = []; for (let i = 0; i <= n; i++) { const a = 2 * Math.PI * i / n; pts.push([c[0] + r / (R * Math.cos(rad(c[1]))) * 180 / Math.PI * Math.sin(a), c[1] + r / R * 180 / Math.PI * Math.cos(a)]); } return pts; }
+function pip(pt, poly) { let ins = false; for (const ring of poly) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi) ins = !ins; } return ins; }
+const inGeom = (pt, g) => g && (g.type === 'Polygon' ? pip(pt, g.coordinates) : g.type === 'MultiPolygon' ? g.coordinates.some(p => pip(pt, p)) : false);
+
+const NOM = 'https://nominatim.openstreetmap.org';
+async function geocode(q) {
+  const u = `${NOM}/search?format=jsonv2&addressdetails=1&limit=1&accept-language=he&countrycodes=il&viewbox=34.739,32.147,34.852,32.029&bounded=1&q=${encodeURIComponent(q + ', תל אביב-יפו')}`;
+  const r = await fetch(u); const j = await r.json(); return j[0];
+}
+async function reverse(ll) {
+  try { const r = await fetch(`${NOM}/reverse?format=jsonv2&zoom=18&accept-language=he&lat=${ll.lat}&lon=${ll.lng}`); return await r.json(); } catch { return null; }
+}
+const label = (g, fallback) => { const a = g?.address || {}; const s = [a.road || a.pedestrian || a.footway, a.house_number].filter(Boolean).join(' '); return s || fallback; };
+
+$('#sform').addEventListener('submit', async e => {
+  e.preventDefault();
+  const s = $('#search');
+  if (!s.classList.contains('open')) { s.classList.add('open'); $('#deck').hidden = true; $('#q').focus(); return; }
+  const q = $('#q').value.trim(); if (!q) { $('#q').focus(); return; }
+  $('#q').blur(); toast('מחפש…');
+  let g; try { g = await geocode(q); } catch { toast('החיפוש לא זמין כרגע'); return; }
+  if (!g) { toast('לא מצאתי את הכתובת בתל אביב-יפו'); return; }
+  goHome([+g.lon, +g.lat], label(g, q));
+});
+const CHIPS = ['דיזנגוף 100', 'אבן גבירול 50', 'שינקין 20'];
+$('#chips').innerHTML = CHIPS.map(c => `<button class="glass">${esc(c)}</button>`).join('');
+$('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('#q').value = b.textContent; $('#sform').requestSubmit(); });
+
+function goHome(c, lbl) {
+  home = { lng: c[0], lat: c[1], label: lbl };
+  phone.classList.add('searched'); $('#search').classList.remove('open'); closeTag();
+  setHomeMarker();
+  homeMatch = D.feats.filter(f => f.kind !== 'plan').map(f => [f, dist(c, f.c)]).filter(x => x[1] < 30).sort((a, b) => a[1] - b[1])[0]?.[0] || null;
+  homePlan = D.plans.features.find(f => f.properties.pinui && inGeom(c, f.geometry))?.properties || null;
+  map.getSource('rings').setData({ type: 'FeatureCollection', features: [300, 150, 50].map(r => ({ type: 'Feature', properties: { r }, geometry: { type: 'LineString', coordinates: circle(c, r) } })) });
+  placesCache = null; clearPois();
+  map.flyTo({ center: c, zoom: 17, pitch: 50, bearing: -12, padding: { bottom: 330, top: 60 }, duration: 2600, essential: true });
+  renderDeck(); phone.classList.add('carded');
+  map.once('moveend', () => { showForCard(); map.once('idle', () => { findPlaces(); renderDeck(); showForCard(); }); });
+}
+
+// ───────── places near home (from the OpenStreetMap map data itself)
+let placesCache = null, poiMarkers = [];
+const PT = { bar: 'בר', food: 'מסעדה', market: 'סופר', rail: 'רכבת קלה' };
+function kindOf(p) {
+  const c = p.class, s = p.subclass;
+  if (['bar', 'beer'].includes(c) || ['bar', 'pub', 'biergarten'].includes(s)) return 'bar';
+  if (['restaurant', 'fast_food'].includes(c)) return 'food';
+  if (s === 'supermarket' || (c === 'grocery' && s !== 'convenience')) return 'market';
+  if (c === 'railway' && ['station', 'halt', 'tram_stop'].includes(s)) return 'rail';
+  return null;
+}
+function findPlaces() {
+  if (!home) return [];
+  const c = [home.lng, home.lat], seen = new Set(), out = { bar: [], food: [], market: [], rail: [] };
+  for (const f of map.querySourceFeatures('omt', { sourceLayer: 'poi' })) {
+    const k = kindOf(f.properties); if (!k) continue;
+    const nm = f.properties['name:he'] || f.properties.name; if (!nm) continue;
+    const pc = f.geometry.coordinates; const d = dist(c, pc);
+    if (d > (k === 'rail' ? 2000 : 800) || seen.has(k + nm)) continue; seen.add(k + nm);
+    out[k].push({ k, nm, c: pc, d, min: Math.max(1, Math.round(d * 1.25 / 80)) });
+  }
+  for (const k in out) out[k].sort((a, b) => a.d - b.d).splice(k === 'rail' ? 1 : 2);
+  placesCache = out; return out;
+}
+function clearPois() { poiMarkers.forEach(m => m.remove()); poiMarkers = []; }
+function drawPois() {
+  clearPois(); if (!placesCache) return;
+  for (const k in placesCache) for (const p of placesCache[k]) {
+    const el = document.createElement('div'); el.className = 'poi'; el.title = p.nm; el.innerHTML = ic(k, '#fff', 15);
+    poiMarkers.push(new maplibregl.Marker({ element: el }).setLngLat(p.c).addTo(map));
+  }
+}
+function parkingZone() {
+  if (!home || !D.parking) return null;
+  return D.parking.features.find(f => inGeom([home.lng, home.lat], f.geometry))?.properties || null;
+}
+
+// ───────── cards
+const CARDS = [
+  { k: 'bld', t: 'הבניין', i: 'house' }, { k: 'near', t: 'בנייה בסביבה', i: 'crane' }, { k: 'places', t: 'ליד הבית', i: 'pin' },
+  { k: 'sun', t: 'שמש', i: 'sun' }, { k: 'apt', t: 'הדירה', i: 'door' }, { k: 'res', t: 'דיירים', i: 'chat' }
+];
+const minimized = new Set(); let cur = 'bld';
+const sw = (c, t, r = '3px') => `<span class="sw"><i style="background:${c};border-radius:${r}"></i>${esc(t)}</span>`;
+const row = (a, b, sub = '') => `<div class="row"><div class="l"><span>${a}</span><b>${b}</b></div>${sub ? `<div class="muted" style="margin-top:3px">${sub}</div>` : ''}</div>`;
+function tracker(i) { return `<div class="tracker">${STAGES.map((s, k) => `<div class="${k <= i ? 'done' : ''} ${k === i ? 'now' : ''}"><i></i><span>${s}</span></div>`).join('')}</div>`; }
+function links(x) {
+  const L = [];
+  const a = x?.kind === 'site' ? x.o.archive : x?.permit ? null : null;
+  if (a) L.push(`<a class="lnk" href="${esc(a)}" target="_blank" rel="noopener">לתיק הבניין בארכיון העירייה ↗</a>`);
+  const sim = x?.kind === 'permit' ? x.o.sim : x?.permit?.sim;
+  if (sim && /^https?:/.test(sim)) L.push(`<a class="lnk" href="${esc(sim)}" target="_blank" rel="noopener">הדמיית הבניין ↗</a>`);
+  if (x?.kind === 'plan') { if (x.o.docs) L.push(`<a class="lnk" href="${esc(x.o.docs)}" target="_blank" rel="noopener">מסמכי התכנית ↗</a>`); if (x.o.iplan) L.push(`<a class="lnk" href="${esc(x.o.iplan)}" target="_blank" rel="noopener">התכנית במינהל התכנון ↗</a>`); }
+  return L.join('');
+}
+
+const R_ = {
+  bld() {
+    const m = homeMatch, c = C();
+    let body = `<span class="sub">${esc(home.label)}${m?.o?.file ? ` · תיק בניין ${esc(m.o.file)}` : ''}</span>`;
+    if (m) {
+      const p = m.kind === 'permit' ? m.o : m.permit;
+      body += `<span style="font-size:13px;font-weight:700">${m.kind === 'site' && !p ? 'יש כאן אתר בנייה פעיל' : `התחדשות בניינית (תמ״א 38) · ${esc(m.stage)}`}</span>`;
+      if (p) body += tracker(stageIdx(p));
+      const e = estimate(m);
+      body += `<div class="est"><b>צפי לאכלוס: ${esc(estTxt(e))}</b> ${e && !e.done && !e.note ? '<em>הערכה</em>' : ''}${e?.hist ? `<div class="sub" style="margin-top:2px;font-size:12px">${esc(e.hist)}</div>` : ''}</div>`;
+      if (m.o.what || p?.what) body += `<span class="muted">${esc(p?.what || m.o.what)}</span>`;
+    } else {
+      body += `<div class="empty">לא נמצאה בקשה לתמ״א 38 או בנייה פעילה בכתובת הזאת בנתוני העירייה.</div>`;
+    }
+    body += row('פינוי בינוי', homePlan ? esc(homePlan.status || 'יש תכנית') : 'לא נמצאה תכנית', homePlan ? esc(homePlan.name || '') : '');
+    body += links(m) + (homePlan?.docs ? `<a class="lnk" href="${esc(homePlan.docs)}" target="_blank" rel="noopener">מסמכי תכנית הפינוי בינוי ↗</a>` : '');
+    return body + `<div class="legend"><span class="sw">${homeSvg(c.ink, .27)}הכתובת</span>${sw(c.build, 'השלב הנוכחי')}</div>`;
+  },
+  near() {
+    const c = C(), h = [home.lng, home.lat];
+    const list = D.feats.filter(f => f !== homeMatch).map(f => [f, dist(h, f.c)]).filter(x => x[1] <= 300).sort((a, b) => a[1] - b[1]);
+    const nb = list.find(x => x[0].cat === 'build');
+    let head = !nb ? 'אין בנייה פעילה ברדיוס 300 מ׳ מהבניין.' : nb[1] <= 50 ? 'יש פרויקט בבנייה צמוד לבניין. כנראה תשמעו רעשים בשעות העבודה.' : nb[1] <= 150 ? 'יש בנייה קרובה. ייתכנו רעשים בשעות העבודה.' : 'יש בנייה בסביבה, אבל לא צמוד לבניין.';
+    if (list.some(x => x[0].kind === 'site' && x[1] <= 150 && x[0].o.night && !/לא/.test(x[0].o.night))) head += ' באחד האתרים הקרובים אושרו עבודות לילה.';
+    let body = `<span style="font-size:14px;font-weight:700">${esc(head)}</span>`;
+    body += list.slice(0, 8).map(([f, d]) => `<div class="row" data-f="${esc(f.id)}" style="cursor:pointer"><div class="l"><span>${sw(catColor(f.cat), `${CAT[f.cat]} · ${f.stage}`)}</span><b>${fmtM(d)} · ${nearWord(d)}</b></div><div class="muted" style="margin-top:3px">${esc(f.addr || '')}${f.addr ? ' · ' : ''}צפי לאכלוס: ${esc(estTxt(estimate(f)))}${estimate(f)?.lo ? ' (הערכה)' : ''}</div></div>`).join('');
+    if (!list.length) body += `<div class="empty">אין פרויקטים רשומים ברדיוס 300 מ׳.</div>`;
+    return body + `<div class="legend">${sw(c.ren, 'התחדשות בניינית')}${sw(c.build, 'בבנייה')}${sw(c.zone, 'פינוי בינוי')}<span>טבעות: 50 · 150 · 300 מ׳</span></div>`;
+  },
+  places() {
+    const P = placesCache || findPlaces() || {}, rows = [];
+    for (const k of ['market', 'bar', 'food', 'rail']) for (const p of P[k] || []) rows.push(row(`${ic(k, 'currentColor', 14)} ${esc(p.nm)}`, `${p.min} דק׳`, `${PT[k]} · ${fmtM(p.d)} הליכה`));
+    const z = parkingZone();
+    rows.push(row('חניה', z ? `אזור ${esc(z.label || z.zone)}` : 'לא ידוע', `<a class="lnk" href="https://www.tel-aviv.gov.il/Residents/Transportation/Pages/ParkingArrangements.aspx" target="_blank" rel="noopener">הסדרי חניה ותו חניה באתר העירייה ↗</a>`));
+    const leg = Object.entries(PT).map(([k, n]) => `<span class="sw"><span style="width:18px;height:18px;border-radius:50%;background:var(--ink);display:inline-flex;align-items:center;justify-content:center">${ic(k, '#fff', 10)}</span>${n}</span>`).join('');
+    return (rows.length > 1 ? '' : '<div class="empty">לא מצאתי מקומות במרחק הליכה במפה. נסו להתקרב.</div>') + rows.join('') + `<div class="legend">${leg}</div>`;
+  },
+  sun() {
+    return `<div style="display:flex;justify-content:space-between;align-items:baseline"><span id="sunT" style="font-size:26px;font-weight:800"></span><span id="sunW" class="muted"></span></div>
+      <input id="sunR" type="range" min="5" max="21" step="0.25" aria-label="שעה ביום">
+      <div class="grid2" id="faces"></div>
+      <div class="legend"><span>הבניינים במפה מקבלים אור לפי השעה</span></div>`;
+  },
+  apt() {
+    return `<div style="display:flex;justify-content:space-between;align-items:center"><span class="muted">מספר דירה</span><span class="step"><button id="aM" aria-label="פחות">−</button><b id="aN">${aptN}</b><button id="aP" aria-label="יותר">+</button></span></div>
+      <div id="aptBody"></div>
+      <button class="btn" id="aLook">להסתכל מהחלון</button>
+      <div class="legend">${sw(C().ren, 'מאומת')}${sw('#F2C46D', 'משוער')}<span>בלי מידע מדיירים, הקומה והצד הם הערכה לפי 4 דירות בקומה</span></div>`;
+  },
+  res() {
+    return `<div class="bar"></div>
+      <div class="empty">עוד אין תגובות דיירים לבניין הזה. תגובות מתפרסמות רק אחרי אישור, ורק מדיירים מאומתים.</div>
+      <button class="btn" id="compose">כתיבת תגובה</button>
+      <div class="legend">${sw(C().ren, 'תומכים')}${sw(C().neu, 'מתלבטים')}${sw(C().zone, 'מתנגדים')}</div>`;
+  }
+};
+let aptN = 7;
+const SIDES = [['צפון-מערב', 315, 'מערב, צפון'], ['דרום-מערב', 225, 'מערב, דרום'], ['צפון-מזרח', 45, 'מזרח, צפון'], ['דרום-מזרח', 135, 'מזרח, דרום']];
+function aptInfo(n) { const side = SIDES[(n - 1) % 4]; const sun = side[1] === 45 ? 'בבוקר' : side[1] === 135 ? 'בבוקר ובצהריים' : side[1] === 225 ? 'בצהריים ואחר הצהריים' : 'אחר הצהריים'; return { floor: Math.ceil(n / 4), side, sun }; }
+function drawApt() {
+  const a = aptInfo(aptN), b = $('#aptBody'); if (!b) return;
+  $('#aN').textContent = aptN;
+  b.innerHTML = `<div style="font-size:18px;font-weight:800">קומה ${a.floor} · צד ${a.side[0]} <span class="badge" style="background:#F2C46D;color:var(--ink)">משוער</span></div>${row('כיווני אוויר', `2 · ${a.side[2]}`)}${row('שמש ישירה', a.sun)}`;
+}
+function drawSun() {
+  const r = $('#sunR'); if (!r || !home) return;
+  const h = +r.value, d = new Date(); d.setHours(Math.floor(h), Math.round((h % 1) * 60), 0, 0);
+  const pos = SunCalc.getPosition(d, home.lat, home.lng), alt = pos.altitude * 180 / Math.PI, az = (pos.azimuth * 180 / Math.PI + 180 + 360) % 360;
+  $('#sunT').textContent = d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+  $('#sunW').textContent = alt < 0 ? 'לילה' : h < 11 ? 'בוקר' : h < 14 ? 'צהריים' : h < 17.5 ? 'אחר הצהריים' : 'ערב';
+  const F = [['חזית מזרחית', 90], ['חזית דרומית', 180], ['חזית מערבית', 270], ['חזית צפונית', 0]];
+  $('#faces').innerHTML = F.map(([n, b]) => { const diff = Math.abs(((az - b + 540) % 360) - 180); const lit = alt > 0 && diff < 80; return `<div class="face ${lit ? 'lit' : ''}">${n}<b>${alt <= 0 ? 'אין שמש' : lit ? 'שמש עכשיו' : 'בצל'}</b></div>`; }).join('');
+  if (cur !== 'sun' || $('#deck').hidden) return;
+  $('#night').style.opacity = alt < -6 ? .5 : alt < 0 ? .32 : alt < 8 ? .14 : 0;
+  try { map.setLight({ anchor: 'map', color: alt < 0 ? '#8ea0d0' : '#fff6e8', intensity: alt < 0 ? .25 : .45, position: [1.4, az, Math.max(10, 90 - Math.max(alt, 0))] }); } catch {}
+}
+
+function renderDeck() {
+  if (!home) return;
+  const open = CARDS.filter(c => !minimized.has(c.k));
+  const deck = $('#deck');
+  if (!open.length) { deck.hidden = true; } else if (!$('#search').classList.contains('open')) deck.hidden = false;
+  if (!open.some(c => c.k === cur)) cur = open[0]?.k;
+  $('#track').innerHTML = open.map(c => `<section class="card" data-k="${c.k}" aria-label="${esc(c.t)}">${R_[c.k]()}</section>`).join('');
+  $('#circles').innerHTML = CARDS.filter(c => minimized.has(c.k)).map(c => `<button data-k="${c.k}" aria-label="פתיחת ${esc(c.t)}"><span class="c glass">${ic(c.i, 'var(--ink)', 20)}</span><small>${esc(c.t)}</small></button>`).join('');
+  const r = $('#sunR'); if (r) { const n = new Date(); r.value = Math.min(21, Math.max(5, n.getHours() + n.getMinutes() / 60)); r.oninput = drawSun; drawSun(); }
+  if ($('#aM')) { $('#aM').onclick = () => { aptN = Math.max(1, aptN - 1); drawApt(); }; $('#aP').onclick = () => { aptN++; drawApt(); }; $('#aLook').onclick = () => street([home.lng, home.lat], aptInfo(aptN).side[1]); drawApt(); }
+  if ($('#compose')) $('#compose').onclick = compose;
+  $('#track').querySelectorAll('[data-f]').forEach(el => el.onclick = () => { const f = D.feats.find(x => x.id === el.dataset.f); if (f) { map.easeTo({ center: f.c, zoom: 17 }); openTag(f); } });
+  const i = open.findIndex(c => c.k === cur);
+  requestAnimationFrame(() => { const t = $('#track'); t.scrollTo({ left: -i * t.clientWidth, behavior: 'instant' }); headUpdate(); });
+}
+function headUpdate() {
+  const open = CARDS.filter(c => !minimized.has(c.k));
+  const c = open.find(x => x.k === cur) || open[0]; if (!c) return;
+  $('#dtitle').textContent = c.t;
+  $('#dots').innerHTML = open.map(x => `<i class="${x.k === c.k ? 'on' : ''}"></i>`).join('');
+}
+$('#track').addEventListener('scroll', () => {
+  const t = $('#track'), open = CARDS.filter(c => !minimized.has(c.k));
+  const i = Math.round(Math.abs(t.scrollLeft) / t.clientWidth), k = open[i]?.k;
+  if (k && k !== cur) { cur = k; headUpdate(); showForCard(); }
+}, { passive: true });
+$('#dmin').onclick = () => { minimized.add(cur); renderDeck(); showForCard(); };
+$('#circles').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; minimized.delete(b.dataset.k); cur = b.dataset.k; $('#search').classList.remove('open'); renderDeck(); showForCard(); });
+
+// what the map shows for each card
+function showForCard() {
+  if (!home) return;
+  const deckOpen = !$('#deck').hidden;
+  map.setLayoutProperty('rings', 'visibility', cur === 'near' && deckOpen ? 'visible' : 'none');
+  cur === 'places' && deckOpen ? drawPois() : clearPois();
+  if (cur !== 'sun') { $('#night').style.opacity = 0; } else drawSun();
+  const pad = { bottom: deckOpen ? Math.min($('#deck').offsetHeight + 110, map.getContainer().clientHeight * .62) : 120, top: 80 };
+  map.easeTo({ center: [home.lng, home.lat], zoom: cur === 'near' ? 16 : cur === 'places' ? 15.6 : 17, padding: pad, duration: 700 });
+}
+
+// ───────── small card for one project or a tapped point
+function openTag(f, expanded = false) {
+  selId = f.id; renderTags(true);
+  map.getSource('sel').setData({ type: 'Feature', geometry: { type: 'Point', coordinates: f.c }, properties: {} });
+  const c = catColor(f.cat), e = estimate(f), d = home ? dist([home.lng, home.lat], f.c) : null;
+  let h = `<div class="h"><span class="badge" style="background:${c}">${esc(CAT[f.cat])}</span><button class="x" aria-label="סגירה">×</button></div>
+    <span class="t">${esc(f.stage)}${d != null ? ` · ${fmtM(d)} מהבית` : ''}</span>
+    <span class="sub">${esc(f.addr || '')}</span>`;
+  if (f.cat === 'build' && d != null) h += `<span class="sub">${d <= 150 ? 'קרוב לבית. בשעות העבודה כנראה ישמעו רעשים.' : 'לא צמוד לבית. רעש, אם בכלל, יהיה חלש.'}</span>`;
+  else if (f.cat !== 'build') h += `<span class="sub">עוד אין עבודות. כשהבנייה תתחיל, כנראה ישמעו רעשים.</span>`;
+  h += `<span class="muted">צפי לאכלוס: ${esc(estTxt(e))}${e?.lo ? ' · הערכה' : ''}</span>`;
+  if (expanded) {
+    const p = f.kind === 'permit' ? f.o : f.permit;
+    if (p) h += tracker(stageIdx(p)) + ['open', 'permit', 'start', 'done', 'occ'].filter(k => p.d[k]).map(k => row({ open: 'הגשת בקשה', permit: 'היתר', start: 'התחלת בנייה', done: 'גמר', occ: 'אכלוס' }[k], new Date(p.d[k]).toLocaleDateString('he-IL'))).join('');
+    if (f.kind === 'site' && f.o.start) h += row('אישור עבודות', new Date(f.o.start).toLocaleDateString('he-IL'));
+    if (f.kind === 'plan') h += row('תכנית', esc(f.o.no || ''), esc(f.o.name || '')) + (f.o.detail ? row('סטטוס', esc(f.o.detail)) : '');
+    const w = p?.what || f.o.what; if (w) h += `<span class="muted">${esc(w)}</span>`;
+    if (e?.hist) h += `<span class="muted">${esc(e.hist)}</span>`;
+    h += links(f);
+  }
+  h += `<div class="btns"><button class="btn" id="tStand">לעמוד כאן</button>${expanded ? '' : '<button class="btn ghost" id="tFull">לכרטיס המלא</button>'}</div>`;
+  const t = $('#tagcard'); t.innerHTML = h; t.hidden = false; t.style.maxHeight = expanded ? '70%' : ''; t.style.overflowY = expanded ? 'auto' : '';
+  $('#deck').hidden = true;
+  t.querySelector('.x').onclick = closeTag;
+  $('#tStand').onclick = () => street(f.c);
+  if (!expanded) $('#tFull').onclick = () => openTag(f, true);
+}
+function closeTag() {
+  $('#tagcard').hidden = true; selId = null; renderTags(true);
+  map.getSource('sel')?.setData({ type: 'FeatureCollection', features: [] });
+  if (home && CARDS.some(c => !minimized.has(c.k)) && !$('#search').classList.contains('open')) $('#deck').hidden = false;
+}
+async function tapInfo(ll) {
+  const c = [ll.lng, ll.lat];
+  const near = D.feats.map(f => [f, dist(c, f.c)]).filter(x => x[1] < 25).sort((a, b) => a[1] - b[1])[0];
+  if (near) return openTag(near[0]);
+  const g = await reverse(ll); const lbl = label(g, 'הנקודה הזאת');
+  const plan = D.plans.features.find(f => f.properties.pinui && inGeom(c, f.geometry))?.properties;
+  const t = $('#tagcard');
+  t.innerHTML = `<div class="h"><span class="badge" style="background:var(--neu);color:var(--ink)">מידע</span><button class="x" aria-label="סגירה">×</button></div>
+    <span class="t">${esc(lbl)}</span>
+    <span class="sub">${plan ? `בתחום תכנית פינוי בינוי: ${esc(plan.name || plan.no || '')} (${esc(plan.status || '')})` : 'אין כאן בקשה לתמ״א 38 או בנייה פעילה בנתוני העירייה.'}</span>
+    <div class="btns"><button class="btn" id="tHere">לחפש את הכתובת הזאת</button><button class="btn ghost" id="tStand">לעמוד כאן</button></div>`;
+  t.hidden = false; $('#deck').hidden = true;
+  t.querySelector('.x').onclick = closeTag;
+  $('#tHere').onclick = () => goHome(c, lbl);
+  $('#tStand').onclick = () => street(c);
+}
+
+// tap = info, long-press = street level
+let pressT = null, pressAt = null, longFired = false;
+const startPress = (pt, ll) => { longFired = false; pressAt = pt; clearTimeout(pressT); pressT = setTimeout(() => { longFired = true; street([ll.lng, ll.lat]); }, 600); };
+const movePress = pt => { if (pressAt && Math.hypot(pt.x - pressAt.x, pt.y - pressAt.y) > 8) clearTimeout(pressT); };
+map.on('touchstart', e => { if (e.originalEvent.touches.length === 1) startPress(e.point, e.lngLat); else clearTimeout(pressT); });
+map.on('touchmove', e => movePress(e.point)); map.on('touchend', () => clearTimeout(pressT));
+map.on('mousedown', e => startPress(e.point, e.lngLat)); map.on('mousemove', e => movePress(e.point)); map.on('mouseup', () => clearTimeout(pressT));
+map.on('click', e => {
+  if (longFired || phone.classList.contains('street')) return;
+  if (e.defaultPrevented) return;
+  if (home && $('#search').classList.contains('open')) { $('#search').classList.remove('open'); if (CARDS.some(c => !minimized.has(c.k))) $('#deck').hidden = false; return; }
+  const hit = map.queryRenderedFeatures(e.point, { layers: ['cl', 'pt'] }); if (hit.length) return;
+  if (!$('#tagcard').hidden) { closeTag(); return; }
+  tapInfo(e.lngLat);
+});
+
+// street level
+let saved = null;
+function street(c, bearing) {
+  if (!phone.classList.contains('street')) saved = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+  phone.classList.add('street'); $('#tagcard').hidden = true; clearPois(); renderTags(true);
+  $('#exitStreet').hidden = false;
+  map.dragPan.disable();
+  map.flyTo({ center: c, zoom: 19.3, pitch: 80, bearing: bearing ?? map.getBearing(), padding: { bottom: 0, top: 0 }, duration: 2200, essential: true });
+  toast('גוררים כדי להסתובב');
+}
+$('#exitStreet').onclick = () => {
+  phone.classList.remove('street'); $('#exitStreet').hidden = true; map.dragPan.enable();
+  if (saved) map.flyTo({ ...saved, duration: 1400 });
+  if (home) { map.once('moveend', () => { renderTags(true); closeTag(); showForCard(); }); }
+};
+let look = null;
+map.getCanvasContainer().addEventListener('pointerdown', e => { if (phone.classList.contains('street')) look = { x: e.clientX, y: e.clientY, b: map.getBearing(), p: map.getPitch() }; });
+window.addEventListener('pointermove', e => { if (!look) return; map.jumpTo({ bearing: look.b - (e.clientX - look.x) * .35, pitch: Math.max(55, Math.min(85, look.p + (e.clientY - look.y) * .12)) }); });
+window.addEventListener('pointerup', () => look = null);
+
+// ───────── compose (stays on the device in the prototype)
+function compose() {
+  const Q = { 'עמדה': ['תומכים', 'מתלבטים', 'מתנגדים'], 'חניה': ['קלה', 'בינונית', 'קשה'], 'אווירה': ['שקטה', 'משפחתית', 'צעירה', 'סואנת'], 'רעש': ['שקט', 'בינוני', 'רועש'], 'נציגות': ['פעילה', 'לא פעילה', 'אין'] };
+  $('#sbox').innerHTML = `<h2>תגובה על ${esc(home.label)}</h2>
+    <span class="muted">אנונימי. מתפרסם רק אחרי אישור. בלי פרטים על שכנים מסוימים.</span>
+    ${Object.entries(Q).map(([q, o]) => `<div><div style="font-size:13px;font-weight:700;margin-bottom:6px">${q}</div><div class="opts" data-q="${q}">${o.map(x => `<button>${x}</button>`).join('')}</div></div>`).join('')}
+    <textarea id="ctext" placeholder="מה חשוב לדעת על הבניין?" maxlength="600"></textarea>
+    <button class="btn" id="csend">שליחה לאישור</button><button class="btn ghost" id="cclose">ביטול</button>`;
+  $('#sheet').hidden = false;
+  $('#sbox').querySelectorAll('.opts').forEach(g => g.onclick = e => { const b = e.target.closest('button'); if (!b) return; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+  $('#cclose').onclick = () => $('#sheet').hidden = true;
+  $('#csend').onclick = () => { $('#sheet').hidden = true; toast('באב-טיפוס התגובה לא נשלחת לשום מקום'); };
+}
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('#sheet').hidden = true; });
+
+// ───────── info / credits
+$('#infoBtn').onclick = () => {
+  const s = D.stats?.counts;
+  $('#sbox').innerHTML = `<h2>מקורות</h2>
+    <div class="sub">מפה: <a class="lnk" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, <a class="lnk" href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, <a class="lnk" href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a></div>
+    <div class="sub">חיפוש כתובות: <a class="lnk" href="https://nominatim.org" target="_blank" rel="noopener">Nominatim</a> (OpenStreetMap)</div>
+    <div class="sub">בקשות והיתרי בנייה, תמ״א 38, אתרי בנייה, תכניות ואזורי חניה: עיריית תל אביב-יפו, לפי <a class="lnk" href="https://opendatasource.tel-aviv.gov.il/en/Pages/FAQ.aspx" target="_blank" rel="noopener">תנאי השימוש בנתונים הפתוחים</a>.${D.updated ? ` עודכן ${new Date(D.updated).toLocaleDateString('he-IL')}.` : ''}${s ? ` ${s.permits.toLocaleString('he-IL')} בקשות, ${s.sites.toLocaleString('he-IL')} אתרי בנייה.` : ''}</div>
+    <div class="muted">צפי האכלוס הוא חישוב סטטיסטי לפי משך פרויקטים קודמים בעיר, ולא מידע רשמי. זה אב-טיפוס.</div>
+    <button class="btn ghost" id="iclose">סגירה</button>`;
+  $('#sheet').hidden = false; $('#iclose').onclick = () => $('#sheet').hidden = true;
+};
+
+// ───────── chrome
+$('#zin').onclick = () => map.zoomIn(); $('#zout').onclick = () => map.zoomOut();
+$('#palBtn').onclick = () => { pal = pal === 'p2' ? 'p3' : 'p2'; phone.dataset.pal = pal; store.set('pal', pal); paintPal(); toast(pal === 'p2' ? 'פלטה: אבן ושזיף' : 'פלטה: בטון וכחול'); };
+document.querySelectorAll('[data-city]').forEach(b => b.onclick = () => { if (b.dataset.city === 'jlm') toast('ירושלים תתווסף בהמשך'); });
+}

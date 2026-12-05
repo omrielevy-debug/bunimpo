@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E2DDD3">
+<title>בוניםפה?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<link href="style.css?v=1" rel="stylesheet">
+</head>
+<body>
+<div id="phone" data-pal="p2">
+  <div id="map"></div>
+  <div id="night"></div>
+
+  <!-- opening -->
+  <div id="intro">
+    <div class="fade"></div>
+    <h1>בוניםפה?</h1>
+  </div>
+
+  <!-- top bar -->
+  <div id="top">
+    <span></span>
+    <span class="grp">
+      <span class="pill glass" role="tablist" aria-label="עיר">
+        <button class="on" data-city="tlv">תל אביב-יפו</button>
+        <button data-city="jlm">ירושלים</button>
+      </span>
+      <button id="palBtn" class="round glass" aria-label="החלפת פלטה">
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1a9 9 0 0 0 0 18z" fill="#9B2C6E"/><path d="M10 1a9 9 0 0 1 0 18z" fill="#2348C8"/><circle cx="10" cy="10" r="8.8" fill="none" stroke="#fff" stroke-width="1.4"/></svg>
+      </button>
+    </span>
+  </div>
+
+  <!-- zoom controls -->
+  <div id="ctl">
+    <button class="sq glass" id="zin" aria-label="התקרבות">+</button>
+    <button class="sq glass" id="zout" aria-label="התרחקות">−</button>
+    <button class="info glass" id="infoBtn" aria-label="מקורות ומידע">i</button>
+  </div>
+
+  <!-- minimized cards column -->
+  <div id="circles"></div>
+
+  <!-- search -->
+  <div id="search" class="open">
+    <div id="chips"></div>
+    <form id="sform" class="glass" autocomplete="off">
+      <button type="submit" class="go" aria-label="חיפוש"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+      <input id="q" type="search" placeholder="רחוב ומספר בית" aria-label="כתובת" enterkeyhint="search">
+    </form>
+  </div>
+
+  <!-- cards deck -->
+  <div id="deck" class="glass" hidden>
+    <div class="dhead"><span id="dtitle"></span><span class="dots" id="dots"></span><button id="dmin" class="min" aria-label="מזעור">−</button></div>
+    <div id="track"></div>
+  </div>
+
+  <!-- small card for a tapped project / point -->
+  <div id="tagcard" class="glass" hidden></div>
+
+  <!-- street level -->
+  <button id="exitStreet" class="glass" hidden>חזרה למפה</button>
+
+  <!-- overlays -->
+  <div id="sheet" hidden><div class="sbox glass" id="sbox"></div></div>
+  <div id="toast" hidden></div>
+  <div id="status"></div>
+</div>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/suncalc@1.9.0/suncalc.js"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
