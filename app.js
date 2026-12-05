@@ -475,6 +475,7 @@ const CARDS = [
   { k: 'sun', t: 'שמש', i: 'sun' }, { k: 'apt', t: 'הדירה', i: 'door' }, { k: 'res', t: 'דיירים', i: 'chat' }
 ];
 let tabs = [], act = -1, tabSeq = 0;
+const curX = () => curTab()?.sub || curTab()?.x || null;
 const curTab = () => tabs[act] || null, curCard = () => curTab()?.kind === 'card' ? curTab().k : null;
 const sw = (c, t, r = '3px') => `<span class="sw"><i style="background:${c};border-radius:${r}"></i>${esc(t)}</span>`;
 const row = (a, b, sub = '') => `<div class="row"><div class="l"><span>${a}</span><b>${b}</b></div>${sub ? `<div class="muted" style="margin-top:3px">${sub}</div>` : ''}</div>`;
@@ -635,7 +636,7 @@ function renderDeck(o = {}) {
   const t = curTab(), k = curCard();
   $('#dtitle').textContent = tabName(t);
   const body = $('#body');
-  body.innerHTML = k ? R_[k]() : extraHtml(t.x);
+  body.innerHTML = t.sub ? `<button class="back" id="tBack">› חזרה לרשימה</button>` + extraHtml(t.sub) : k ? R_[k]() : extraHtml(t.x);
   body.scrollTop = 0;
   const wasHidden = deck.hidden;
   deck.hidden = false; phone.classList.add('carded');
@@ -667,7 +668,8 @@ function bindBody() {
   if ($('#aM')) { $('#aM').onclick = () => { aptN = Math.max(1, aptN - 1); drawApt(); }; $('#aP').onclick = () => { aptN++; drawApt(); }; $('#aLook').onclick = () => street([home.lng, home.lat], aptInfo(aptN).side[1]); drawApt(); }
   if ($('#compose')) $('#compose').onclick = compose;
   $('#body').querySelectorAll('[data-f]').forEach(el => el.onclick = () => { const f = D.feats.find(x => x.id === el.dataset.f); if (f) openProject(f); });
-  const x = curTab()?.x;
+  const x = curX();
+  if ($('#tBack')) $('#tBack').onclick = () => { const t = curTab(); if (t.sub?.f) clearSel(); delete t.sub; renderDeck(); };
   if ($('#tStand')) $('#tStand').onclick = () => street(x?.f?.c || x?.pt?.c || x?.place?.c);
   $('#body').querySelectorAll('[data-p]').forEach(el => el.onclick = () => { const [k, i] = el.dataset.p.split(':'); const p = placesCache?.[k]?.[+i]; if (p) openPlace(p); });
   if ($('#tFull')) $('#tFull').onclick = () => { x.expanded = true; renderDeck({ cam: false }); };
@@ -709,7 +711,7 @@ $('#grip').addEventListener('pointercancel', () => { gy = null; gDown = false; $
 function resetLight() { $('#night').style.opacity = 0; try { map.setLight({ anchor: 'viewport', color: '#ffffff', intensity: .5, position: [1.15, 210, 30] }); } catch {} }
 function showForCard(noCam) {
   if (!home) return;
-  const open = deckOpen(), k = open ? curCard() : null, x = open ? curTab()?.x : null;
+  const open = deckOpen(), k = open ? curCard() : null, x = open ? curX() : null;
   map.setLayoutProperty('rings', 'visibility', k === 'near' ? 'visible' : 'none');
   k === 'places' ? drawPois() : clearPois();
   k === 'sun' ? drawSun() : resetLight();
@@ -717,11 +719,11 @@ function showForCard(noCam) {
   const H = map.getContainer().clientHeight;
   const pad = { top: 90, bottom: open ? Math.min($('#deck').offsetHeight + 100, H * .7) : 90, left: 0, right: 0 };
   const target = x?.f?.c || x?.pt?.c || x?.place?.c || [home.lng, home.lat];
-  const z = k === 'near' ? 16 : k === 'places' ? 15.8 : Math.max(map.getZoom(), 17.2);
+  const z = x && k ? Math.max(map.getZoom(), 16.6) : k === 'near' ? 16 : k === 'places' ? 15.8 : Math.max(map.getZoom(), 17.2);
   map.easeTo({ center: target, zoom: z, pitch: k === 'near' || k === 'places' ? 45 : Math.max(map.getPitch(), 55), padding: pad, duration: 800 });
 }
 
-// ───────── a tapped project or point opens as an extra tab beside what is already open
+// ───────── a tapped empty point opens as a temporary icon beside the cards
 function clearSel() { selId = null; renderTags(true); map.getSource('sel')?.setData({ type: 'FeatureCollection', features: [] }); }
 function putExtra(x) {
   const i = tabs.findIndex(t => t.kind === 'x');
@@ -732,7 +734,15 @@ function openProject(f) {
   map.getSource('sel').setData({ type: 'Feature', geometry: { type: 'Point', coordinates: f.c }, properties: {} });
   const x = { f, d: home ? dist([home.lng, home.lat], f.c) : null, expanded: false };
   if (!home) return openNoHome(x);
-  putExtra(x); renderDeck();
+  openInCard('near', x);
+}
+// a project opens inside "בנייה בסביבה", a place inside "ליד הבית": the card shows it, with a way back to the list
+function openInCard(k, sub) {
+  let i = tabs.findIndex(t => t.k === k);
+  if (i < 0) { tabs.push({ id: ++tabSeq, kind: 'card', k }); i = tabs.length - 1; }
+  const was = deckOpen();
+  tabs[i].sub = sub; act = i;
+  renderDeck({ grow: was ? null : $(`#tray [data-k="${k}"]`) });
 }
 function openNoHome(x) { // before any search there is no deck; show it in a small sheet
   $('#sbox').innerHTML = extraHtml(x) + '<button class="btn ghost" id="iclose">סגירה</button>';
@@ -741,7 +751,7 @@ function openNoHome(x) { // before any search there is no deck; show it in a sma
   if ($('#tFull')) $('#tFull').onclick = () => { x.expanded = true; openNoHome(x); };
   if ($('#tHere')) $('#tHere').onclick = () => { $('#sheet').hidden = true; goHome(x.pt.c, x.pt.lbl); };
 }
-function openPlace(p) { clearSel(); putExtra({ place: p }); renderDeck(); }
+function openPlace(p) { clearSel(); openInCard('places', { place: p }); }
 function extraHtml(x) {
   if (x.place) {
     const p = x.place;
