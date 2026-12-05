@@ -49,7 +49,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 /* icon tray: one glass strip, small icons with air between them */
 #tray{position:absolute;left:78px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 27px);height:48px;border-radius:999px;display:flex;align-items:center;justify-content:space-around;padding:0 6px;z-index:6}
 #tray button{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--ink);position:relative;transition:background .2s,color .2s}
-#tray button.on{background:var(--ink);color:#fff}
+#tray button.on{background:rgba(255,255,255,.9);color:var(--ink);box-shadow:0 2px 8px rgba(var(--shR),.16)}
 #tray button.dot::after{content:"";position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:var(--acc);border:1.5px solid #fff}
 #tray.enter{animation:trayIn .6s cubic-bezier(.2,.8,.2,1) both}
 #tray.enter button{animation:pop .4s cubic-bezier(.2,.8,.2,1) both}
@@ -63,18 +63,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 #deck.sizing{max-height:none;transition:none}
 #grip{display:flex;justify-content:center;padding:8px 0 2px;cursor:ns-resize;touch-action:none}#grip i{width:38px;height:5px;border-radius:3px;background:rgba(var(--inkR),.22)}
 #deck.sizing #grip i{background:var(--acc);width:48px}
-#minbar{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 88px);height:46px;border-radius:16px;display:flex;align-items:center;gap:8px;padding:0 12px;z-index:5;font-size:13px;animation:rise .3s}
-#minbar span{margin-inline-start:auto;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes rise{from{transform:translateY(30px);opacity:0}}
-.dhead{display:flex;align-items:center;gap:6px;padding:4px 12px 4px}
-#tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0}#tabs::-webkit-scrollbar{display:none}.sp{flex:1}
-.tab{display:inline-flex;align-items:center;gap:5px;padding:5px 6px 5px 10px;border-radius:999px;font-size:13px;font-weight:700;color:var(--sub);background:rgba(255,255,255,.25);border:1px solid rgba(255,255,255,.7);white-space:nowrap;cursor:pointer;flex:none}
-.tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.tab .cdot{width:9px;height:9px;border-radius:50%;border:1.5px solid #fff}
-.tmin{width:20px;height:20px;border-radius:50%;background:rgba(var(--inkR),.08);font-size:14px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
-.tab.on .tmin{background:rgba(255,255,255,.2);color:#fff}
-#cdots{display:flex;justify-content:center;gap:4px;padding:2px 0 6px}#cdots i{width:6px;height:6px;border-radius:3px;background:rgba(var(--inkR),.2);transition:width .25s}#cdots i.on{width:16px;background:var(--acc)}
-#arrows{display:flex;gap:4px}#arrows button{width:32px;height:32px;border-radius:50%;background:rgba(var(--inkR),.07);font-size:20px;line-height:1;font-weight:700}
+.dhead{display:flex;align-items:center;padding:0 16px 6px}#dtitle{font-size:15px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .min{width:32px;height:32px;border-radius:50%;background:rgba(var(--inkR),.07);font-size:18px}
 .card{flex:1 1 auto;overflow-y:auto;padding:4px 16px 12px;display:flex;flex-direction:column;gap:9px;min-height:0}
 .card .t{font-size:19px;font-weight:800}.btns{display:flex;gap:8px;margin-top:4px}
@@ -128,7 +118,7 @@ textarea{width:100%;min-height:80px;border-radius:12px;border:1px solid rgba(var
 .type .w{animation:ink .5s ease both}
 @keyframes ink{from{color:var(--neu);opacity:.25}to{opacity:1}}
 #phone.carded #ctl{top:calc(env(safe-area-inset-top) + 100px)}
-#phone.street #tray,#phone.street #minbar{display:none!important}
+#phone.street #tray,#phone.street #tip{display:none!important}
 #map{transition:filter .8s}
 #phone:not(.searched) #map{filter:blur(1.4px) saturate(.2) brightness(1.04);pointer-events:none}
 #body.swap{animation:swap .22s ease-out}
@@ -149,3 +139,13 @@ textarea{width:100%;min-height:80px;border-radius:12px;border:1px solid rgba(var
 #search:not(.open) #sugg{display:none}
 a.btn{text-decoration:none;gap:6px}
 #sugg .nf{padding:8px 12px 4px;font-size:13px;color:var(--sub);font-weight:700}
+
+/* the tip joining the card to its icon */
+#tip{position:absolute;width:22px;z-index:6;pointer-events:none;background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);clip-path:polygon(0 0,100% 0,50% 100%);transition:left .3s cubic-bezier(.2,.8,.2,1)}
+#tip.tin{animation:tipIn .35s .25s cubic-bezier(.2,.8,.2,1) both}
+@keyframes tipIn{from{clip-path:polygon(0 0,100% 0,50% 0)}to{clip-path:polygon(0 0,100% 0,50% 100%)}}
+#deck.going{opacity:.55;transition:opacity .15s}
+/* temporary icon for a project or place, with a small × to close it */
+#tray .xb .cdot{width:12px;height:12px;border-radius:50%;border:2px solid #fff;display:block}
+#tray .xb .xx{position:absolute;top:-5px;left:-5px;width:17px;height:17px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;line-height:17px;text-align:center;font-weight:700}
+#tray .xb{animation:pop .35s cubic-bezier(.2,.8,.2,1) both}

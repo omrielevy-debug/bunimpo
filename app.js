@@ -324,7 +324,7 @@ async function goHome(c, lbl) {
   if (run !== cine) return;
   home = { lng: c[0], lat: c[1], label: lbl };
   phone.classList.add('searched');
-  tabs = []; act = -1; minAll = false; mini.clear(); selId = null; $('#deck').hidden = true; $('#minbar').hidden = true; $('#tray').hidden = true; phone.classList.remove('carded');
+  tabs = []; act = -1; selId = null; $('#deck').hidden = true; $('#tip').hidden = true; $('#tray').hidden = true; $('#tray').innerHTML = ''; phone.classList.remove('carded');
   map.getSource('sel')?.setData({ type: 'FeatureCollection', features: [] });
   map.getSource('homebld')?.setData({ type: 'FeatureCollection', features: [] });
   for (const l of ['cl-halo', 'cl', 'cl-n', 'pt', 'plans-fill', 'plans-line']) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', 'visible');
@@ -444,7 +444,7 @@ const CARDS = [
   { k: 'bld', t: 'הבניין', i: 'house' }, { k: 'near', t: 'בנייה בסביבה', i: 'crane' }, { k: 'places', t: 'ליד הבית', i: 'pin' },
   { k: 'sun', t: 'שמש', i: 'sun' }, { k: 'apt', t: 'הדירה', i: 'door' }, { k: 'res', t: 'דיירים', i: 'chat' }
 ];
-let tabs = [], act = -1, minAll = false, tabSeq = 0; const mini = new Set();
+let tabs = [], act = -1, tabSeq = 0;
 const curTab = () => tabs[act] || null, curCard = () => curTab()?.kind === 'card' ? curTab().k : null;
 const sw = (c, t, r = '3px') => `<span class="sw"><i style="background:${c};border-radius:${r}"></i>${esc(t)}</span>`;
 const row = (a, b, sub = '') => `<div class="row"><div class="l"><span>${a}</span><b>${b}</b></div>${sub ? `<div class="muted" style="margin-top:3px">${sub}</div>` : ''}</div>`;
@@ -538,44 +538,72 @@ function drawSun() {
 }
 
 const deckOpen = () => !$('#deck').hidden;
-// ── icon tray next to search (appears only after an address)
+const tabName = x => x.kind === 'card' ? CARDS.find(c => c.k === x.k).t : x.x.place ? x.x.place.nm : x.x.f ? (x.x.d != null ? `${CAT[x.x.f.cat]} · ${fmtM(x.x.d)}` : CAT[x.x.f.cat]) : 'מידע';
+const tabLead = x => x.x.place ? ic(x.x.place.k, 'currentColor', 18, 1.8) : x.x.f ? `<i class="cdot" style="background:${catColor(x.x.f.cat)}"></i>` : ic('pin', 'currentColor', 18, 1.8);
+// ── icon tray: the six cards, plus a temporary icon for a project or place; the open card is joined to its icon
 function showTray(enter) {
   if (!home) return;
-  const t = $('#tray'), c = curCard();
-  if (!t.children.length) t.innerHTML = CARDS.map(x => `<button data-k="${x.k}" aria-label="${esc(x.t)}" title="${esc(x.t)}">${ic(x.i, 'currentColor', 18, 1.8)}</button>`).join('');
-  for (const b of t.children) {
-    const k = b.dataset.k, inTabs = tabs.some(y => y.k === k);
-    b.classList.toggle('on', deckOpen() && c === k);
-    b.classList.toggle('dot', mini.has(k) || (minAll && inTabs));
+  const t = $('#tray'), cur = deckOpen() ? curTab() : null;
+  if (!t.querySelector('[data-k]')) t.innerHTML = CARDS.map(x => `<button data-k="${x.k}" aria-label="${esc(x.t)}" title="${esc(x.t)}">${ic(x.i, 'currentColor', 18, 1.8)}</button>`).join('');
+  const xt = tabs.find(y => y.kind === 'x');
+  let xb = t.querySelector('.xb');
+  if (xt) {
+    if (!xb) { xb = document.createElement('button'); xb.className = 'xb'; t.append(xb); }
+    if (xb._id !== xt.id) { xb._id = xt.id; xb.innerHTML = `${tabLead(xt)}<span class="xx" role="button" aria-label="סגירה">×</span>`; xb.setAttribute('aria-label', tabName(xt)); }
+  } else if (xb) xb.remove();
+  for (const b of t.querySelectorAll('button')) {
+    const tab = b.classList.contains('xb') ? xt : tabs.find(y => y.k === b.dataset.k);
+    b.classList.toggle('on', !!tab && tab === cur);
+    b.classList.toggle('dot', !!tab && tab !== cur);
   }
   t.hidden = false;
   if (enter) { t.classList.remove('enter'); void t.offsetWidth; t.classList.add('enter'); clearTimeout(t._e); t._e = setTimeout(() => t.classList.remove('enter'), 1300); }
+  placeTip();
 }
+// the tip: a small glass triangle from the card's bottom edge down to the active icon
+function placeTip() {
+  const tip = $('#tip'), on = $('#tray button.on');
+  if (!on || !deckOpen()) { tip.hidden = true; return; }
+  const P = phone.getBoundingClientRect(), b = on.getBoundingClientRect(), d = $('#deck').getBoundingClientRect();
+  const was = tip.hidden;
+  tip.style.left = (b.left + b.width / 2 - P.left - 11) + 'px';
+  tip.style.top = (d.bottom - P.top - 1) + 'px';
+  tip.style.height = Math.max(4, b.top - d.bottom + 2) + 'px';
+  tip.hidden = false;
+  if (was) { tip.classList.remove('tin'); void tip.offsetWidth; tip.classList.add('tin'); }
+}
+addEventListener('resize', () => placeTip());
+function hideDeck() { $('#deck').hidden = true; $('#deck').style.height = ''; phone.classList.remove('carded'); showTray(); showForCard(); }
 $('#tray').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k;
-  mini.delete(k);
-  const i = tabs.findIndex(t => t.k === k);
-  if (i >= 0 && i === act && deckOpen()) { minimizeTab(i); return; }      // tapping the open card's icon tucks it away
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.classList.contains('xb')) {
+    const i = tabs.findIndex(t => t.kind === 'x');
+    if (e.target.closest('.xx')) { closeExtra(); return; }
+    if (i === act && deckOpen()) { hideDeck(); return; }
+    act = i; renderDeck({ grow: deckOpen() ? null : b }); return;
+  }
+  const k = b.dataset.k, i = tabs.findIndex(t => t.k === k);
+  if (i >= 0 && i === act && deckOpen()) { hideDeck(); return; }        // tapping the open card's icon tucks it away
   if (i >= 0) act = i; else { tabs.push({ id: ++tabSeq, kind: 'card', k }); act = tabs.length - 1; }
-  minAll = false; renderDeck({ grow: b });
+  renderDeck({ grow: deckOpen() ? null : b });
 });
+function closeExtra() {
+  const i = tabs.findIndex(t => t.kind === 'x'); if (i < 0) return;
+  const wasAct = i === act && deckOpen();
+  clearSel(); tabs.splice(i, 1);
+  if (act > i) act--;
+  if (!tabs.length) { act = -1; hideDeck(); return; }
+  if (wasAct) { act = Math.min(act, tabs.length - 1); renderDeck(); } else showTray();
+}
 
-// ── deck with tabs: several cards open at once, each can be minimised, or all together
+// ── the card: one shown at a time, the rest stay open behind their icons (dot)
 function renderDeck(o = {}) {
   if (!home) return;
   const deck = $('#deck');
   if (act >= tabs.length) act = tabs.length - 1;
-  $('#minbar').hidden = !(minAll && tabs.length);
-  if (!tabs.length || minAll) {
-    deck.hidden = true; phone.classList.remove('carded');
-    if (minAll && tabs.length) $('#minbar').innerHTML = `${ic('up', 'currentColor', 18)}<b>${tabs.length === 1 ? 'קלף אחד ממוזער' : `${tabs.length} קלפים ממוזערים`}</b><span>${esc(tabs.map(tabName).join(' · '))}</span>`;
-    showTray(); if (o.cam !== false) showForCard(); return;
-  }
-  const t = curTab();
-  $('#tabs').innerHTML = tabs.map((x, i) => `<span class="tab ${i === act ? 'on' : ''}" data-i="${i}">${tabLead(x)}<span class="tl">${esc(tabName(x))}</span><button class="tmin" data-min="${i}" aria-label="מזעור ${esc(tabName(x))}">−</button></span>`).join('');
-  const k = curCard();
-  $('#arrows').hidden = !k; $('#cdots').hidden = !k;
-  if (k) $('#cdots').innerHTML = CARDS.map(c => `<i class="${c.k === k ? 'on' : ''}"></i>`).join('');
+  if (!tabs.length || act < 0) { deck.hidden = true; phone.classList.remove('carded'); showTray(); if (o.cam !== false) showForCard(); return; }
+  const t = curTab(), k = curCard();
+  $('#dtitle').textContent = tabName(t);
   const body = $('#body');
   body.innerHTML = k ? R_[k]() : extraHtml(t.x);
   body.scrollTop = 0;
@@ -583,25 +611,8 @@ function renderDeck(o = {}) {
   deck.hidden = false; phone.classList.add('carded');
   bindBody(); showTray();
   if (o.anim !== false) { if (wasHidden) animateIn(o.grow); else { body.classList.remove('swap'); void body.offsetWidth; body.classList.add('swap'); } }
-  const on = $('#tabs .tab.on'); if (on) { const T = $('#tabs'); const r = on.getBoundingClientRect(), R = T.getBoundingClientRect(); if (r.left < R.left || r.right > R.right) T.scrollTo({ left: T.scrollLeft + (r.left + r.width / 2) - (R.left + R.width / 2), behavior: 'smooth' }); }
   if (o.cam !== false) showForCard();
 }
-const tabName = x => x.kind === 'card' ? CARDS.find(c => c.k === x.k).t : x.x.place ? x.x.place.nm.slice(0, 14) : x.x.f ? (x.x.d != null ? fmtM(x.x.d) : CAT[x.x.f.cat]) : 'מידע';
-const tabLead = x => x.kind === 'card' ? ic(CARDS.find(c => c.k === x.k).i, 'currentColor', 14) : x.x.place ? ic(x.x.place.k, 'currentColor', 14) : x.x.f ? `<i class="cdot" style="background:${catColor(x.x.f.cat)}"></i>` : ic('pin', 'currentColor', 14);
-function minimizeTab(i) {
-  const t = tabs[i]; if (!t) return;
-  if (t.kind === 'card') mini.add(t.k); else clearSel();
-  tabs.splice(i, 1);
-  if (act >= i) act = Math.max(0, act - 1);
-  if (!tabs.length) act = -1;
-  renderDeck({ anim: false });
-}
-$('#tabs').addEventListener('click', e => {
-  const m = e.target.closest('[data-min]'); if (m) { minimizeTab(+m.dataset.min); return; }
-  const t = e.target.closest('[data-i]'); if (!t) return; act = +t.dataset.i; renderDeck();
-});
-$('#minAll').onclick = () => { minAll = true; renderDeck(); };
-$('#minbar').onclick = () => { minAll = false; renderDeck(); };
 
 // entrance: the card is born as a thin line at the icon and widens; rows and words follow
 function animateIn(fromBtn) {
@@ -632,18 +643,16 @@ function bindBody() {
   if ($('#tFull')) $('#tFull').onclick = () => { x.expanded = true; renderDeck({ cam: false }); };
   if ($('#tHere')) $('#tHere').onclick = () => goHome(x.pt.c, x.pt.lbl);
 }
-// move between the six cards: arrows or swipe (the open card tab changes to the next card)
+// move between the six cards: swipe (the open card tab changes to the next card)
 const stepCard = d => {
   const k = curCard(); if (!k) return;
   const nk = CARDS[(CARDS.findIndex(c => c.k === k) + d + CARDS.length) % CARDS.length].k;
   const j = tabs.findIndex(t => t.k === nk);
   if (j >= 0) act = j; else tabs[act] = { id: ++tabSeq, kind: 'card', k: nk };
-  mini.delete(nk);
   $('#body').dataset.dir = d > 0 ? 'l' : 'r';
   renderDeck();
   const b = $('#body'); b.classList.remove('slide-l', 'slide-r'); void b.offsetWidth; b.classList.add(b.dataset.dir === 'r' ? 'slide-r' : 'slide-l');
 };
-$('#prev').onclick = () => stepCard(-1); $('#next').onclick = () => stepCard(1);
 let sx = null, sy = null;
 $('#body').addEventListener('touchstart', e => { if (!curCard()) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
 $('#body').addEventListener('touchend', e => {
@@ -651,10 +660,20 @@ $('#body').addEventListener('touchend', e => {
   if (Math.abs(dx) > 55 && Math.abs(dy) < 45 && !e.target.closest('input')) stepCard(dx < 0 ? 1 : -1);
 });
 // drag the grip to make the card shorter or taller; the content scrolls inside
-let gy = null, gh = 0;
-$('#grip').addEventListener('pointerdown', e => { gy = e.clientY; gh = $('#deck').offsetHeight; $('#grip').setPointerCapture(e.pointerId); $('#deck').classList.add('sizing'); });
-$('#grip').addEventListener('pointermove', e => { if (gy == null) return; const H = phone.clientHeight; $('#deck').style.height = Math.max(150, Math.min(H * .72, gh - (e.clientY - gy))) + 'px'; });
-$('#grip').addEventListener('pointerup', () => { gy = null; $('#deck').classList.remove('sizing'); showForCard(); });
+let gy = null, gh = 0, gDown = false;
+$('#grip').addEventListener('pointerdown', e => { gy = e.clientY; gh = $('#deck').offsetHeight; gDown = false; $('#grip').setPointerCapture(e.pointerId); $('#deck').classList.add('sizing'); });
+$('#grip').addEventListener('pointermove', e => {
+  if (gy == null) return; const H = phone.clientHeight, want = gh - (e.clientY - gy);
+  gDown = want < 110;                                   // pulled well below the smallest size: let go to tuck it away
+  $('#deck').style.height = Math.max(gDown ? 90 : 150, Math.min(H * .72, want)) + 'px';
+  $('#deck').classList.toggle('going', gDown);
+});
+$('#grip').addEventListener('pointerup', () => {
+  if (gy == null) return; gy = null; const d = $('#deck'); d.classList.remove('sizing', 'going');
+  if (gDown) { gDown = false; hideDeck(); return; }
+  placeTip(); showForCard();
+});
+$('#grip').addEventListener('pointercancel', () => { gy = null; gDown = false; $('#deck').classList.remove('sizing', 'going'); });
 
 // what the map shows for the open card
 function resetLight() { $('#night').style.opacity = 0; try { map.setLight({ anchor: 'viewport', color: '#ffffff', intensity: .5, position: [1.15, 210, 30] }); } catch {} }
@@ -677,7 +696,6 @@ function clearSel() { selId = null; renderTags(true); map.getSource('sel')?.setD
 function putExtra(x) {
   const i = tabs.findIndex(t => t.kind === 'x');
   if (i >= 0) { tabs[i] = { id: ++tabSeq, kind: 'x', x }; act = i; } else { tabs.push({ id: ++tabSeq, kind: 'x', x }); act = tabs.length - 1; }
-  minAll = false;
 }
 function openProject(f) {
   selId = f.id; renderTags(true);

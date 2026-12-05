@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
-<link href="style.css?v=12" rel="stylesheet">
+<link href="style.css?v=13" rel="stylesheet">
 </head>
 <body>
 <div id="phone" data-pal="p2">
@@ -60,18 +60,13 @@
     </form>
   </div>
 
-  <!-- cards: tabs, each can be minimised; or minimise all into a bar -->
+  <!-- card: joined to its icon in the tray by a small tip -->
   <div id="deck" hidden>
-    <div id="grip" aria-label="גרירה לשינוי גובה"><i></i></div>
-    <div class="dhead">
-      <span id="tabs"></span><span class="sp"></span>
-      <span id="arrows"><button id="prev" aria-label="הקלף הקודם">›</button><button id="next" aria-label="הקלף הבא">‹</button></span>
-      <button id="minAll" class="min" aria-label="מזעור הכל"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l5 5 5-5M7 13l5 5 5-5"/></svg></button>
-    </div>
-    <div id="cdots"></div>
+    <div id="grip" aria-label="גרירה לשינוי גובה, גרירה למטה למזעור"><i></i></div>
+    <div class="dhead"><b id="dtitle"></b></div>
     <div id="body" class="card"></div>
   </div>
-  <button id="minbar" class="glass" hidden></button>
+  <div id="tip" hidden></div>
 
   <!-- street level -->
   <button id="exitStreet" class="glass" hidden>חזרה למפה</button>
@@ -83,6 +78,6 @@
 </div>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/suncalc@1.9.0/suncalc.js" crossorigin="anonymous"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>
