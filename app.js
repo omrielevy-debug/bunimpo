@@ -71,7 +71,7 @@ let mapOk = true;
 try { const c = document.createElement('canvas'); mapOk = !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { mapOk = false; }
 if (!mapOk) { const st = document.getElementById('status'); st.dataset.webgl = 1; st.textContent = 'הדפדפן הזה לא מציג מפות תלת מימד (WebGL כבוי).'; }
 const map = new maplibregl.Map({
-  container: 'map', style: style(), center: [34.785, 32.08], zoom: 12.4, pitch: 48, bearing: -12,
+  container: 'map', style: style(), center: [34.80, 32.075], zoom: 10.7, pitch: 30, bearing: -10,
   attributionControl: false, maxPitch: 85, dragRotate: true, touchPitch: true
 });
 map.touchZoomRotate.enableRotation();
@@ -245,10 +245,12 @@ let cine = 0;
 async function goHome(c, lbl) {
   const run = ++cine;
   home = { lng: c[0], lat: c[1], label: lbl };
-  phone.classList.add('searched'); $('#search').classList.remove('open');
+  const sb = $('#search'); sb.classList.remove('open'); $('#q').blur();
+  if (sb.classList.contains('mid')) setTimeout(() => sb.classList.remove('mid'), 520);   // close first, then move down
+  phone.classList.add('searched');
   tabs = []; act = -1; minAll = false; mini.clear(); selId = null; $('#deck').hidden = true; $('#minbar').hidden = true; $('#tray').hidden = true; phone.classList.remove('carded');
   map.getSource('sel')?.setData({ type: 'FeatureCollection', features: [] });
-  map.getSource('homebld')?.setData({ type: 'FeatureCollection', features: [] });
+  map.getSource('homebld')?.setData({ type: 'FeatureCollection', features: [] }); unhideBld();
   setHomeMarker();
   homeMatch = D.feats.filter(f => f.kind !== 'plan').map(f => [f, dist(c, f.c)]).filter(x => x[1] < 30).sort((a, b) => a[1] - b[1])[0]?.[0] || null;
   homePlan = D.plans.features.find(f => f.properties.pinui && inGeom(c, f.geometry))?.properties || null;
@@ -263,13 +265,28 @@ async function goHome(c, lbl) {
   if (run !== cine) return;
   highlightHome(); findPlaces(); showTray(true);
 }
+let hidBld = null;
+function unhideBld() { if (hidBld != null && map.getLayer('bld')) map.setFilter('bld', null); hidBld = null; }
 function highlightHome() {
   if (!home || !map.getLayer('bld')) return;
   const pt = map.project([home.lng, home.lat]), c = [home.lng, home.lat];
   const fs = map.queryRenderedFeatures([[pt.x - 70, pt.y - 70], [pt.x + 70, pt.y + 70]], { layers: ['bld'] });
   if (!fs.length) return;
-  const f = fs.find(f => inGeom(c, f.geometry)) || fs.map(f => [f, Math.min(...(f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates[0][0]).map(q => dist(c, q)))]).sort((a, b) => a[1] - b[1])[0][0];
-  map.getSource('homebld').setData({ type: 'Feature', geometry: f.geometry, properties: { h: f.properties.render_height || 12, b: f.properties.render_min_height || 0 } });
+  const ring0 = f => f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates[0][0];
+  const f = fs.find(f => inGeom(c, f.geometry)) || fs.map(f => [f, Math.min(...ring0(f).map(q => dist(c, q)))]).sort((a, b) => a[1] - b[1])[0][0];
+  let polys = [];
+  const add = g => g.type === 'Polygon' ? polys.push(g.coordinates) : g.type === 'MultiPolygon' ? polys.push(...g.coordinates) : 0;
+  if (f.id != null) {
+    // the same building can be cut across map tiles: collect every piece
+    map.querySourceFeatures('omt', { sourceLayer: 'building', filter: ['==', ['id'], f.id] }).forEach(x => add(x.geometry));
+    unhideBld(); map.setFilter('bld', ['!=', ['id'], f.id]); hidBld = f.id;
+  }
+  if (!polys.length) add(f.geometry);
+  // a hair wider than the original, so the two never share a wall
+  const cx = ring0(f).reduce((a, q) => a + q[0], 0) / ring0(f).length, cy = ring0(f).reduce((a, q) => a + q[1], 0) / ring0(f).length;
+  const grow = hidBld != null ? 1 : 1.02;
+  polys = polys.map(p => p.map(r => r.map(([x, y]) => [cx + (x - cx) * grow, cy + (y - cy) * grow])));
+  map.getSource('homebld').setData({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: polys }, properties: { h: f.properties.render_height || 12, b: f.properties.render_min_height || 0 } });
 }
 
 // ───────── places near home (from the OpenStreetMap map data itself)
@@ -411,13 +428,14 @@ const deckOpen = () => !$('#deck').hidden;
 function showTray(enter) {
   if (!home) return;
   const t = $('#tray'), c = curCard();
-  t.innerHTML = CARDS.map(x => {
-    const inTabs = tabs.some(y => y.k === x.k);
-    const on = deckOpen() && c === x.k, dot = mini.has(x.k) || (minAll && inTabs);
-    return `<button data-k="${x.k}" class="${on ? 'on' : ''} ${dot ? 'dot' : ''}" aria-label="${esc(x.t)}" title="${esc(x.t)}">${ic(x.i, 'currentColor', 18, 1.8)}</button>`;
-  }).join('');
+  if (!t.children.length) t.innerHTML = CARDS.map(x => `<button data-k="${x.k}" aria-label="${esc(x.t)}" title="${esc(x.t)}">${ic(x.i, 'currentColor', 18, 1.8)}</button>`).join('');
+  for (const b of t.children) {
+    const k = b.dataset.k, inTabs = tabs.some(y => y.k === k);
+    b.classList.toggle('on', deckOpen() && c === k);
+    b.classList.toggle('dot', mini.has(k) || (minAll && inTabs));
+  }
   t.hidden = false;
-  if (enter) { t.classList.remove('enter'); void t.offsetWidth; t.classList.add('enter'); }
+  if (enter) { t.classList.remove('enter'); void t.offsetWidth; t.classList.add('enter'); clearTimeout(t._e); t._e = setTimeout(() => t.classList.remove('enter'), 1300); }
 }
 $('#tray').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k;
@@ -450,7 +468,8 @@ function renderDeck(o = {}) {
   const wasHidden = deck.hidden;
   deck.hidden = false; phone.classList.add('carded');
   bindBody(); showTray();
-  if (o.anim !== false) animateIn(wasHidden ? o.grow : null);
+  if (o.anim !== false) { if (wasHidden) animateIn(o.grow); else { body.classList.remove('swap'); void body.offsetWidth; body.classList.add('swap'); } }
+  const on = $('#tabs .tab.on'); if (on) { const T = $('#tabs'); const r = on.getBoundingClientRect(), R = T.getBoundingClientRect(); if (r.left < R.left || r.right > R.right) T.scrollTo({ left: T.scrollLeft + (r.left + r.width / 2) - (R.left + R.width / 2), behavior: 'smooth' }); }
   if (o.cam !== false) showForCard();
 }
 const tabName = x => x.kind === 'card' ? CARDS.find(c => c.k === x.k).t : x.x.f ? (x.x.d != null ? fmtM(x.x.d) : CAT[x.x.f.cat]) : 'מידע';
@@ -615,6 +634,7 @@ let saved = null;
 function street(c, bearing) {
   if (!phone.classList.contains('street')) saved = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
   phone.classList.add('street'); clearPois(); renderTags(true); cine++;
+  if (map.getLayer('sel')) map.setLayoutProperty('sel', 'visibility', 'none');
   $('#exitStreet').hidden = false;
   map.dragPan.disable();
   map.flyTo({ center: c, zoom: 19.3, pitch: 80, bearing: bearing ?? map.getBearing(), padding: { bottom: 0, top: 0 }, duration: 2200, essential: true });
@@ -622,6 +642,7 @@ function street(c, bearing) {
 }
 $('#exitStreet').onclick = () => {
   phone.classList.remove('street'); $('#exitStreet').hidden = true; map.dragPan.enable();
+  if (map.getLayer('sel')) map.setLayoutProperty('sel', 'visibility', 'visible');
   if (saved) map.flyTo({ ...saved, duration: 1400 });
   if (home) { map.once('moveend', () => { renderTags(true); showForCard(true); }); }
 };
