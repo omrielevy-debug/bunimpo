@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: '17 2 * * *'
   push:
-    paths: ['scripts/fetch.mjs', '.github/workflows/data.yml']
+    paths: ['scripts/fetch.mjs', 'scripts/renewal.mjs', '.github/workflows/data.yml']
 permissions:
   contents: write
   pages: write
@@ -19,6 +19,9 @@ jobs:
         with:
           node-version: 20
       - run: node scripts/fetch.mjs
+      - name: Renewal signals (planning administration, data.gov.il)
+        run: node scripts/renewal.mjs
+        continue-on-error: true
       - name: Commit data
         run: |
           git config user.name "bunimpo-data"

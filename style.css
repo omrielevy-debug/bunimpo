@@ -15,7 +15,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 /* opening */
 #intro{position:absolute;inset:0;pointer-events:none;transition:opacity .5s}
 #intro .fade{position:absolute;left:0;right:0;top:0;height:230px;background:linear-gradient(180deg,var(--land) 15%,transparent)}
-#intro h1{position:absolute;top:calc(env(safe-area-inset-top) + 100px);right:20px;margin:0;font-size:40px;font-weight:800;line-height:1;letter-spacing:-.5px}
+#intro h1{position:absolute;top:calc(env(safe-area-inset-top) + 100px);left:20px;margin:0;font-size:40px;font-weight:800;line-height:1;letter-spacing:-.5px}
 #phone.searched #intro{opacity:0}
 
 /* top bar */
@@ -185,3 +185,11 @@ a.btn{text-decoration:none;gap:6px}
 /* logo: the question mark is a tower crane, its load in the accent colour */
 #intro h1 .q{height:.74em;width:auto;margin-left:.06em;vertical-align:baseline}
 #intro h1 .q .qw{fill:var(--acc)}
+
+/* signature stage in the building card */
+.sig{display:flex;flex-direction:column;gap:7px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.6)}
+.sig>span{font-size:13px;line-height:1.45}
+.sbar{position:relative;height:8px;border-radius:4px;background:rgba(var(--inkR),.12);margin-top:2px}
+.sbar b{position:absolute;top:0;bottom:0;right:0;border-radius:4px;background:var(--acc)}
+.sbar s{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);margin-right:-1px}
+.sig .sm{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}

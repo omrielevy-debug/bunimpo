@@ -93,7 +93,7 @@ function paintPal() {
 }
 
 // ───────── data
-const D = { projects: [], sites: [], plans: { type: 'FeatureCollection', features: [] }, parking: null, stats: null, updated: null, feats: [] };
+const D = { projects: [], sites: [], plans: { type: 'FeatureCollection', features: [] }, parking: null, stats: null, updated: null, feats: [], xplan: [], compounds: [], maya: [] };
 async function getJ(u) { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status); return r.json(); }
 const status = t => $('#status').textContent = t;
 async function loadData() {
@@ -106,6 +106,10 @@ async function loadData() {
   } catch (e) {
     status('נתוני העירייה עוד לא נמשכו. הם יגיעו אחרי ההרצה הראשונה של האוטומציה.');
   }
+  // signature-stage signals from open government sources (optional: the app works without them)
+  try { D.xplan = (await getJ('data/xplan.geojson')).features || []; } catch {}
+  try { D.compounds = (await getJ('data/compounds.json')).items || []; } catch {}
+  try { D.maya = (await getJ('data/maya.json')).items || []; } catch {}
   buildFeats();
   const q = new URLSearchParams(location.search), a = q.get('a');   // opened from a shared link
   if (a && !home) { const [lng, lat] = a.split(',').map(Number); if (isFinite(lng) && isFinite(lat)) { const go = () => goHome([lng, lat], q.get('l') || 'הכתובת'); ready ? setTimeout(go, 600) : map.once('style.load', () => setTimeout(go, 600)); } }
@@ -210,7 +214,7 @@ map.on('moveend', () => renderTags());
 map.on('zoomend', () => renderTags());
 
 // ───────── home, search
-let home = null, homeMarker = null, homeMatch = null, homePlan = null;
+let home = null, homeMarker = null, homeMatch = null, homePlan = null, homeSig = null;
 function setHomeMarker() {
   homeMarker?.remove();
   const el = document.createElement('div'); el.className = 'home';
@@ -361,6 +365,7 @@ async function goHome(c, lbl) {
   setHomeMarker();
   homeMatch = D.feats.filter(f => f.kind !== 'plan').map(f => [f, dist(c, f.c)]).filter(x => x[1] < 30).sort((a, b) => a[1] - b[1])[0]?.[0] || null;
   homePlan = D.plans.features.find(f => f.properties.pinui && inGeom(c, f.geometry))?.properties || null;
+  homeSig = sigStage(c, lbl);
   map.getSource('rings').setData({ type: 'FeatureCollection', features: [300, 150, 50].map(r => ({ type: 'Feature', properties: { r }, geometry: { type: 'LineString', coordinates: circle(c, r) } })) });
   placesCache = null; clearPois(); showForCard(true);
   // 1) fly in, 2) slow move around the building, 3) settle on a low angled view
@@ -546,6 +551,41 @@ const curX = () => curTab()?.sub || curTab()?.x || null;
 const curTab = () => tabs[act] || null, curCard = () => curTab()?.kind === 'card' ? curTab().k : null;
 const sw = (c, t, r = '3px') => `<span class="sw"><i style="background:${c};border-radius:${r}"></i>${esc(t)}</span>`;
 const row = (a, b, sub = '') => `<div class="row"><div class="l"><span>${a}</span><b>${b}</b></div>${sub ? `<div class="muted" style="margin-top:3px">${sub}</div>` : ''}</div>`;
+// ── signature stage: the highest stage that an official source shows, with that source, its date and a link
+const SIG = ['התארגנות', 'חתימות', 'תכנית', 'היתר', 'בנייה'];
+const normAddr = s => String(s || '').replace(/רחוב|רח'|שדרות|שד'|["'״׳\-–,.]/g, ' ').replace(/\s+/g, ' ').trim();
+const mDate = d => { if (!d) return ''; const x = new Date(d); return isNaN(x) ? '' : `${x.getMonth() + 1}.${x.getFullYear()}`; };
+function sigStage(c, lbl) {
+  const ev = [], m = homeMatch, p = m && (m.kind === 'permit' ? m.o : m.permit);
+  const city = { src: 'לפי עיריית תל אביב-יפו', url: null };
+  if (m && (m.kind === 'site' || p?.d?.start)) ev.push({ i: 4, line: 'יש בנייה פעילה בבניין.', ...city, d: p?.d?.start || m.o?.start });
+  else if (p?.d?.permit) ev.push({ i: 3, line: 'התקבל היתר לתמ״א 38. היתר ניתן רק אחרי שהושג הרוב הדרוש.', ...city, d: p.d.permit });
+  else if (p) ev.push({ i: 3, now: true, line: 'הוגשה בקשה להיתר. בדרך כלל זה אומר שהיזם כבר אסף מספיק חתימות.', ...city, d: p.d.open });
+  const xp = D.xplan.map(f => f.properties && inGeom(c, f.geometry) ? f.properties : null).filter(Boolean)
+    .sort((a, b) => (/הפקדה|הכרעה|אישור|תוקף/.test(b.st) - /הפקדה|הכרעה|אישור|תוקף/.test(a.st)) || String(b.d).localeCompare(String(a.d)))[0];
+  if (xp) ev.push(/הפקדה|הכרעה|אישור|תוקף/.test(xp.st || '')
+    ? { i: 2, line: `תכנית ההתחדשות: ${xp.st}. בדרך כלל זה אומר שרוב הדיירים כבר חתמו.`, src: 'לפי מינהל התכנון', url: xp.url, d: xp.d, no: xp.no }
+    : { i: 1, line: `הוגשה תכנית התחדשות (${xp.st || 'בבדיקה'}). החתימות כנראה עדיין בתהליך.`, src: 'לפי מינהל התכנון', url: xp.url, d: xp.d, no: xp.no });
+  if (homePlan && /תוקף|מאושר|אושר|הפקד/.test(`${homePlan.status} ${homePlan.detail}`)) ev.push({ i: 2, line: `תכנית פינוי בינוי: ${homePlan.status}. בדרך כלל זה אומר שרוב הדיירים כבר חתמו.`, src: 'לפי עיריית תל אביב-יפו', url: homePlan.iplan || homePlan.docs, d: homePlan.deposit || homePlan.valid, no: homePlan.no });
+  const nos = ev.map(e => e.no).filter(Boolean);
+  const cp = nos.length && D.compounds.find(r => Object.values(r).some(v => nos.some(n => String(v).includes(n))));
+  if (cp) { const v = Object.values(cp).map(String).join(' '); ev.push({ i: 1, line: `המתחם הוכרז כמתחם פינוי בינוי${/מיסוי/.test(v) ? ' (מסלול מיסוי)' : /רשויות/.test(v) ? ' (מסלול רשויות)' : ''}.`, src: 'לפי הרשות הממשלתית להתחדשות עירונית', url: 'https://www.gov.il/he/pages/mappat-hitchadshut-ironit' }); }
+  const ma = D.maya.find(x => normAddr(x.addr) && normAddr(lbl).startsWith(normAddr(x.addr)));
+  if (ma) ev.push({ i: 1, line: ma.pct >= (ma.req || 67) ? 'היזם דיווח שהושג הרוב הנדרש.' : 'היזם דיווח שהחתימות בתהליך.', src: `לפי דוח היזם בבורסה${ma.company ? ` (${ma.company})` : ''}`, url: ma.url, d: ma.date, pct: ma.pct, req: ma.req || 67 });
+  if (!ev.length) return null;
+  ev.sort((a, b) => b.i - a.i);
+  return { top: ev[0], maya: ev.find(e => e.pct != null) || null };
+}
+function sigHtml() {
+  const s = homeSig, top = s?.top, i = top ? top.i : -1;
+  let h = `<div class="sig"><b class="type">שלב חתימות</b><div class="tracker">${SIG.map((t, k) => `<div class="${k <= i ? 'done' : ''} ${k === i ? 'now' : ''}"><i></i><span>${t}</span></div>`).join('')}</div>`;
+  if (!top) return h + `<span class="muted">אין מידע רשמי על חתימות בבניין הזה.</span></div>`;
+  const src = e => `<span class="muted">${esc(e.src)}${e.d ? ` · ${mDate(e.d)}` : ''}${e.url ? ` · <a class="lnk" href="${esc(e.url)}" target="_blank" rel="noopener">למקור ↗</a>` : ''}</span>`;
+  h += `<span>${esc(top.line)}</span>` + src(top);
+  const mm = s.maya;
+  if (mm) h += `<div class="sbar"><b style="width:${Math.min(100, mm.pct)}%"></b><s style="right:${mm.req}%"></s></div><div class="sm"><span>${mm.pct}% חתמו</span><span>הרוב הנדרש: ${mm.req}%</span></div>` + (mm === top ? '' : src(mm));
+  return h + '</div>';
+}
 function tracker(i) { return `<div class="tracker">${STAGES.map((s, k) => `<div class="${k <= i ? 'done' : ''} ${k === i ? 'now' : ''}"><i></i><span>${s}</span></div>`).join('')}</div>`; }
 function links(x) {
   const L = [];
@@ -571,6 +611,7 @@ const R_ = {
     } else {
       body += `<div class="empty">לא נמצאה בקשה לתמ״א 38 או בנייה פעילה בכתובת הזאת בנתוני העירייה.</div>`;
     }
+    body += sigHtml();
     body += shareBtn();
     body += row('פינוי בינוי', homePlan ? esc(homePlan.status || 'יש תכנית') : 'לא נמצאה תכנית', homePlan ? esc(homePlan.name || '') : '');
     body += links(m) + (homePlan?.docs ? `<a class="lnk" href="${esc(homePlan.docs)}" target="_blank" rel="noopener">מסמכי תכנית הפינוי בינוי ↗</a>` : '');
@@ -916,7 +957,7 @@ window.addEventListener('pointermove', e => { if (!look) return; map.jumpTo({ be
 window.addEventListener('pointerup', () => look = null);
 
 // ───────── compose: inside the residents card, one question at a time (stays on the device in the prototype)
-const CQ = [['עמדה', ['תומכים', 'מתלבטים', 'מתנגדים']], ['חניה', ['קלה', 'בינונית', 'קשה']], ['אווירה', ['שקטה', 'משפחתית', 'צעירה', 'סואנת']], ['רעש', ['שקט', 'בינוני', 'רועש']], ['נציגות', ['פעילה', 'לא פעילה', 'אין']]];
+const CQ = [['עמדה', ['תומכים', 'מתלבטים', 'מתנגדים']], ['שלב החתימות בבניין', ['לא התחלנו', 'בתהליך', 'עברנו את הרוב', 'נחתם']], ['חניה', ['קלה', 'בינונית', 'קשה']], ['אווירה', ['שקטה', 'משפחתית', 'צעירה', 'סואנת']], ['רעש', ['שקט', 'בינוני', 'רועש']], ['נציגות', ['פעילה', 'לא פעילה', 'אין']]];
 function compose() { const t = curTab(); t.sub = { compose: { i: 0, ans: {}, text: '' } }; renderDeck({ cam: false, anim: false }); slideBody('l'); }
 function composeHtml(s) {
   const n = CQ.length + 1, last = s.i === CQ.length;
