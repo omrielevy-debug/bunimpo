@@ -373,7 +373,7 @@ async function goHome(c, lbl) {
   if (Math.abs(delta) > 300) delta -= Math.sign(delta) * 360;
   await moveDone(() => map.easeTo({ center: c, bearing: map.getBearing() + delta, pitch: 63, zoom: 17.9, duration: 4200, easing: t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2 }));
   if (run !== cine) return;
-  highlightHome(); findPlaces(); showTray(true);
+  highlightHome(); findPlaces(); showTray(true); maybeCoach();
 }
 const toM = (c0, q) => [(q[0] - c0[0]) * 111320 * Math.cos(rad(c0[1])), (q[1] - c0[1]) * 110540];
 // footprints can arrive as one shape made of many separate buildings: split them into single polygons
@@ -625,6 +625,19 @@ const deckOpen = () => !$('#deck').hidden;
 const tabName = x => x.kind === 'card' ? CARDS.find(c => c.k === x.k).t : x.x.place ? x.x.place.nm : x.x.f ? (x.x.d != null ? `${CAT[x.x.f.cat]} · ${fmtM(x.x.d)}` : CAT[x.x.f.cat]) : 'מידע';
 const tabLead = x => x.x.place ? ic(x.x.place.k, 'currentColor', 18, 1.8) : x.x.f ? `<i class="cdot" style="background:${catColor(x.x.f.cat)}"></i>` : ic('pin', 'currentColor', 18, 1.8);
 // ── icon tray: the six cards, plus a temporary icon for a project or place; the open card is joined to its icon
+// first visit only: the tray icons pulse in a slow wave and a bubble says what they are for, until an icon is tapped
+function maybeCoach() {
+  if (store.get('coached')) return;
+  setTimeout(() => {
+    const bs = [...document.querySelectorAll('#tray [data-k]')], n = bs.length;
+    bs.forEach((b, i) => b.style.setProperty('--d', ((n - 1 - i) * .2) + 's'));   // right to left
+    $('#tray').classList.add('coach'); $('#coach').hidden = false;
+  }, 1400);
+}
+function endCoach() {
+  if (!$('#tray').classList.contains('coach') && $('#coach').hidden) return;
+  $('#tray').classList.remove('coach'); $('#coach').hidden = true; store.set('coached', '1');
+}
 function showTray(enter) {
   if (!home) return;
   const t = $('#tray'), cur = deckOpen() ? curTab() : null;
@@ -659,6 +672,7 @@ addEventListener('resize', () => placeTip());
 function hideDeck() { $('#deck').hidden = true; $('#deck').style.height = ''; phone.classList.remove('carded'); showTray(); showForCard(); }
 $('#tray').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  endCoach();
   if (b.classList.contains('xb')) {
     const i = tabs.findIndex(t => t.kind === 'x');
     if (e.target.closest('.xx')) { closeExtra(); return; }
