@@ -564,12 +564,13 @@ function sigStage(c, lbl) {
   const xp = D.xplan.map(f => f.properties && inGeom(c, f.geometry) ? f.properties : null).filter(Boolean)
     .sort((a, b) => (/הפקדה|הכרעה|אישור|תוקף/.test(b.st) - /הפקדה|הכרעה|אישור|תוקף/.test(a.st)) || String(b.d).localeCompare(String(a.d)))[0];
   if (xp) ev.push(/הפקדה|הכרעה|אישור|תוקף/.test(xp.st || '')
-    ? { i: 2, line: `תכנית ההתחדשות: ${xp.st}. בדרך כלל זה אומר שרוב הדיירים כבר חתמו.`, src: 'לפי מינהל התכנון', url: xp.url, d: xp.d, no: xp.no }
-    : { i: 1, line: `הוגשה תכנית התחדשות (${xp.st || 'בבדיקה'}). החתימות כנראה עדיין בתהליך.`, src: 'לפי מינהל התכנון', url: xp.url, d: xp.d, no: xp.no });
+    ? { i: 2, line: `תכנית ההתחדשות: ${xp.st}. בדרך כלל זה אומר שרוב הדיירים כבר חתמו.`, src: 'לפי מינהל התכנון', url: xp.url, d: xp.d, dl: 'עודכן', no: xp.no, name: xp.name }
+    : { i: 1, line: `הוגשה תכנית התחדשות (${xp.st || 'בבדיקה'}). החתימות כנראה עדיין בתהליך.`, src: 'לפי מינהל התכנון', url: xp.url, d: xp.d, dl: 'עודכן', no: xp.no, name: xp.name });
   if (homePlan && /תוקף|מאושר|אושר|הפקד/.test(`${homePlan.status} ${homePlan.detail}`)) ev.push({ i: 2, line: `תכנית פינוי בינוי: ${homePlan.status}. בדרך כלל זה אומר שרוב הדיירים כבר חתמו.`, src: 'לפי עיריית תל אביב-יפו', url: homePlan.iplan || homePlan.docs, d: homePlan.deposit || homePlan.valid, no: homePlan.no });
-  const nos = ev.map(e => e.no).filter(Boolean);
-  const cp = nos.length && D.compounds.find(r => Object.values(r).some(v => nos.some(n => String(v).includes(n))));
-  if (cp) { const v = Object.values(cp).map(String).join(' '); ev.push({ i: 1, line: `המתחם הוכרז כמתחם פינוי בינוי${/מיסוי/.test(v) ? ' (מסלול מיסוי)' : /רשויות/.test(v) ? ' (מסלול רשויות)' : ''}.`, src: 'לפי הרשות הממשלתית להתחדשות עירונית', url: 'https://www.gov.il/he/pages/mappat-hitchadshut-ironit' }); }
+  // a declared compound is matched through its plan: same Mavat link, or its plan number appears in the plan's number or name
+  const keys = ev.flatMap(e => [e.no, e.url, e.name]).filter(Boolean).map(String);
+  const cp = keys.length && D.compounds.find(r => [r.KishurLatar, r.MisparTochnit].filter(Boolean).map(String).some(v => keys.some(k => k === v || k.includes(v) || v.includes(k))));
+  if (cp) { const v = Object.values(cp).map(String).join(' '); ev.push({ i: 1, line: `המתחם ״${cp.ShemMitcham || ''}״ הוכרז כמתחם פינוי בינוי${cp.Maslul ? ` (מסלול ${cp.Maslul})` : ''}${cp.Status ? `. סטטוס: ${cp.Status}` : ''}.`, src: 'לפי הרשות הממשלתית להתחדשות עירונית', url: cp.KishurLaMapa || 'https://www.gov.il/he/pages/mappat-hitchadshut-ironit', d: cp.TaarichHachraza?.replace(/^(\d+)\/(\d+)\/(\d+)$/, '$3-$2-$1') }); }
   const ma = D.maya.find(x => normAddr(x.addr) && normAddr(lbl).startsWith(normAddr(x.addr)));
   if (ma) ev.push({ i: 1, line: ma.pct >= (ma.req || 67) ? 'היזם דיווח שהושג הרוב הנדרש.' : 'היזם דיווח שהחתימות בתהליך.', src: `לפי דוח היזם בבורסה${ma.company ? ` (${ma.company})` : ''}`, url: ma.url, d: ma.date, pct: ma.pct, req: ma.req || 67 });
   if (!ev.length) return null;
@@ -580,7 +581,7 @@ function sigHtml() {
   const s = homeSig, top = s?.top, i = top ? top.i : -1;
   let h = `<div class="sig"><b class="type">שלב חתימות</b><div class="tracker">${SIG.map((t, k) => `<div class="${k <= i ? 'done' : ''} ${k === i ? 'now' : ''}"><i></i><span>${t}</span></div>`).join('')}</div>`;
   if (!top) return h + `<span class="muted">אין מידע רשמי על חתימות בבניין הזה.</span></div>`;
-  const src = e => `<span class="muted">${esc(e.src)}${e.d ? ` · ${mDate(e.d)}` : ''}${e.url ? ` · <a class="lnk" href="${esc(e.url)}" target="_blank" rel="noopener">למקור ↗</a>` : ''}</span>`;
+  const src = e => `<span class="muted">${esc(e.src)}${e.d ? ` · ${e.dl ? e.dl + ' ' : ''}${mDate(e.d)}` : ''}${e.url ? ` · <a class="lnk" href="${esc(e.url)}" target="_blank" rel="noopener">למקור ↗</a>` : ''}</span>`;
   h += `<span>${esc(top.line)}</span>` + src(top);
   const mm = s.maya;
   if (mm) h += `<div class="sbar"><b style="width:${Math.min(100, mm.pct)}%"></b><s style="right:${mm.req}%"></s></div><div class="sm"><span>${mm.pct}% חתמו</span><span>הרוב הנדרש: ${mm.req}%</span></div>` + (mm === top ? '' : src(mm));

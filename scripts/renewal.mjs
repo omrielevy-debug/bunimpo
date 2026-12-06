@@ -44,7 +44,7 @@ try {
     if (!RENEW.test(text) || !f.geometry?.rings) continue;
     out.features.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: f.geometry.rings.map(r => r.map(p => [r5(p[0]), r5(p[1])])) }, properties: {
       no: txt(a.pl_number, 40), name: txt(a.pl_name, 160), st: txt(a.station_desc, 60), url: txt(a.pl_url, 300),
-      pinui: /פינוי/.test(text), d: day(a.date_saf) || day(a.open_date) || day(a.receiving_date) } });
+      pinui: /פינוי/.test(text), d: day(a.last_update_date) || day(a.date_saf) || day(a.open_date) } });
   }
   log.xplanRenewal = out.features.length;
   log.xplanStations = [...new Set(out.features.map(f => f.properties.st))];
