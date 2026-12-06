@@ -15,7 +15,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 /* opening */
 #intro{position:absolute;inset:0;pointer-events:none;transition:opacity .5s}
 #intro .fade{position:absolute;left:0;right:0;top:0;height:230px;background:linear-gradient(180deg,var(--land) 15%,transparent)}
-#intro h1{position:absolute;top:calc(env(safe-area-inset-top) + 100px);left:20px;margin:0;font-size:40px;font-weight:800;line-height:1;letter-spacing:-.5px}
+#intro h1{position:absolute;top:calc(env(safe-area-inset-top) + 140px);left:20px;margin:0;font-size:60px;font-weight:800;line-height:1;letter-spacing:-.5px}
 #phone.searched #intro{opacity:0}
 
 /* top bar */
