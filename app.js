@@ -475,6 +475,20 @@ function wrapLines(ctx, text, w) {
   for (const word of plain(text).split(' ')) { const t = line ? line + ' ' + word : word; if (ctx.measureText(t).width > w && line) { out.push(line); line = word; } else line = t; }
   if (line) out.push(line); return out;
 }
+// the logo on canvas: "BanuPo" and a tower-crane question mark, right edge at R
+function drawLogo(g, R, base, size, ink, acc) {
+  g.save(); g.direction = 'ltr'; g.textAlign = 'left'; g.font = `800 ${size}px Heebo`;
+  const s = size * .74 / 32, qw = 26 * s, w = g.measureText('BanuPo').width, x0 = R - qw - size * .06 - w;
+  g.fillStyle = ink; g.fillText('BanuPo', x0, base);
+  g.translate(R - qw, base - 32 * s); g.scale(s, s);
+  g.fillStyle = ink; g.fillRect(0, 1, 4, 5);
+  g.strokeStyle = ink; g.lineWidth = 1.1; g.strokeRect(4.6, 1.6, 19, 4);
+  g.lineWidth = .8; g.beginPath(); [4.6, 7, 9.4, 11.8, 14.2, 16.6, 19, 21.4, 23.6].forEach((x, i) => g.lineTo(x, i % 2 ? 1.6 : 5.6)); g.stroke();
+  g.lineWidth = 3.4; g.lineJoin = 'miter'; g.beginPath(); g.moveTo(8, 5.6); g.lineTo(8, 11); g.moveTo(22, 5.6); g.lineTo(22, 12.4); g.lineTo(14, 17.4); g.lineTo(14, 24.4); g.stroke();
+  g.lineWidth = .9; g.beginPath(); g.moveTo(14, 24.4); g.lineTo(14, 26.6); g.stroke();
+  g.fillStyle = acc; g.beginPath(); g.roundRect(11, 26.6, 6, 4.6, .8); g.fill();
+  g.restore();
+}
 async function shareImage() {
   try { await Promise.all(['400 30px Heebo', '700 30px Heebo', '800 30px Heebo'].map(f => document.fonts.load(f))); } catch {}
   const S = 1080, cv = document.createElement('canvas'); cv.width = cv.height = S;
@@ -506,17 +520,17 @@ async function shareImage() {
   };
   const cardH = paint(true, 0), blockH = 96 + cardH + 70, t0 = Math.max(30, (S - blockH) / 2), cardTop = t0 + 96;
   g.fillStyle = c.land; g.fillRect(0, 0, S, S);
-  g.fillStyle = c.ink; g.font = '800 54px Heebo'; g.fillText('בוניםפה?', R, t0 + 56);
+  drawLogo(g, R, t0 + 56, 54, c.ink, c.build);
   g.beginPath(); g.roundRect(54, cardTop, S - 108, cardH, 44); g.fillStyle = 'rgba(255,255,255,.88)'; g.fill();
   paint(false, cardTop);
   g.font = '400 26px Heebo'; g.fillStyle = c.label; g.fillText(`נתוני עיריית תל אביב-יפו · ${new Date().toLocaleDateString('he-IL')}`, R, cardTop + cardH + 56);
   return await new Promise(res => cv.toBlob(res, 'image/png'));
 }
 let shareFile = null;
-async function prepareShare() { shareFile = null; const b = await shareImage(); shareFile = b && new File([b], 'בוניםפה.png', { type: 'image/png' }); }
+async function prepareShare() { shareFile = null; const b = await shareImage(); shareFile = b && new File([b], 'BanuPo.png', { type: 'image/png' }); }
 async function doShare() {
   const f = shareFile || (await prepareShare(), shareFile);
-  const text = `${home.label} · בוניםפה?\n${shareUrl()}`;
+  const text = `${home.label} · BanuPo?\n${shareUrl()}`;
   if (f && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], text }); } catch {} return; }
   if (f) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
   try { await navigator.clipboard.writeText(shareUrl()); toast('התמונה ירדה והקישור הועתק'); } catch { toast('התמונה ירדה'); }

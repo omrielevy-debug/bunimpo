@@ -181,3 +181,7 @@ a.btn{text-decoration:none;gap:6px}
 #coach::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:rgba(255,255,255,.8)}
 @keyframes coachIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 #phone.street #coach,#phone.carded #coach{display:none!important}
+
+/* logo: the question mark is a tower crane, its load in the accent colour */
+#intro h1 .q{height:.74em;width:auto;margin-left:.06em;vertical-align:baseline}
+#intro h1 .q .qw{fill:var(--acc)}
