@@ -638,7 +638,6 @@ function showTray(enter) {
   for (const b of t.querySelectorAll('button')) {
     const tab = b.classList.contains('xb') ? xt : tabs.find(y => y.k === b.dataset.k);
     b.classList.toggle('on', !!tab && tab === cur);
-    b.classList.toggle('dot', !!tab && tab !== cur);
   }
   t.hidden = false;
   if (enter) { t.classList.remove('enter'); void t.offsetWidth; t.classList.add('enter'); clearTimeout(t._e); t._e = setTimeout(() => t.classList.remove('enter'), 1300); }
@@ -689,7 +688,7 @@ function renderDeck(o = {}) {
   const t = curTab(), k = curCard();
   $('#dtitle').textContent = tabName(t);
   const body = $('#body');
-  body.innerHTML = t.sub ? `<button class="back" id="tBack">› חזרה לרשימה</button>` + extraHtml(t.sub) : k ? R_[k]() : extraHtml(t.x);
+  body.innerHTML = t.sub?.compose ? composeHtml(t.sub.compose) : t.sub ? `<button class="back" id="tBack">› חזרה לרשימה</button>` + extraHtml(t.sub) : k ? R_[k]() : extraHtml(t.x);
   body.scrollTop = 0;
   const wasHidden = deck.hidden;
   deck.hidden = false; phone.classList.add('carded');
@@ -724,6 +723,7 @@ function bindBody() {
   $('#body').querySelectorAll('[data-f]').forEach(el => el.onclick = () => { const f = D.feats.find(x => x.id === el.dataset.f); if (f) openProject(f); });
   const x = curX();
   if ($('#tBack')) $('#tBack').onclick = () => { const t = curTab(); if (t.sub?.f) clearSel(); delete t.sub; renderDeck(); };
+  if (curTab()?.sub?.compose) bindCompose(curTab());
   if ($('#tStand')) $('#tStand').onclick = () => street(x?.f?.c || x?.pt?.c || x?.place?.c);
   $('#body').querySelectorAll('[data-p]').forEach(el => el.onclick = () => { const [k, i] = el.dataset.p.split(':'); const p = placesCache?.[k]?.[+i]; if (p) openPlace(p); });
   if ($('#tFull')) $('#tFull').onclick = () => { x.expanded = true; renderDeck({ cam: false }); };
@@ -740,7 +740,7 @@ const stepCard = d => {
   const b = $('#body'); b.classList.remove('slide-l', 'slide-r'); void b.offsetWidth; b.classList.add(b.dataset.dir === 'r' ? 'slide-r' : 'slide-l');
 };
 let sx = null, sy = null;
-$('#body').addEventListener('touchstart', e => { if (!curCard()) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+$('#body').addEventListener('touchstart', e => { if (!curCard() || curTab()?.sub?.compose) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
 $('#body').addEventListener('touchend', e => {
   if (sx == null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
   if (Math.abs(dx) > 55 && Math.abs(dy) < 45 && !e.target.closest('input')) stepCard(dx < 0 ? 1 : -1);
@@ -887,18 +887,29 @@ map.getCanvasContainer().addEventListener('pointerdown', e => { if (phone.classL
 window.addEventListener('pointermove', e => { if (!look) return; map.jumpTo({ bearing: look.b - (e.clientX - look.x) * .35, pitch: Math.max(55, Math.min(85, look.p + (e.clientY - look.y) * .12)) }); });
 window.addEventListener('pointerup', () => look = null);
 
-// ───────── compose (stays on the device in the prototype)
-function compose() {
-  const Q = { 'עמדה': ['תומכים', 'מתלבטים', 'מתנגדים'], 'חניה': ['קלה', 'בינונית', 'קשה'], 'אווירה': ['שקטה', 'משפחתית', 'צעירה', 'סואנת'], 'רעש': ['שקט', 'בינוני', 'רועש'], 'נציגות': ['פעילה', 'לא פעילה', 'אין'] };
-  $('#sbox').innerHTML = `<h2>תגובה על ${esc(home.label)}</h2>
-    <span class="muted">אנונימי. מתפרסם רק אחרי אישור. בלי פרטים על שכנים מסוימים.</span>
-    ${Object.entries(Q).map(([q, o]) => `<div><div style="font-size:13px;font-weight:700;margin-bottom:6px">${q}</div><div class="opts" data-q="${q}">${o.map(x => `<button>${x}</button>`).join('')}</div></div>`).join('')}
-    <textarea id="ctext" placeholder="מה חשוב לדעת על הבניין?" maxlength="600"></textarea>
-    <button class="btn" id="csend">שליחה לאישור</button><button class="btn ghost" id="cclose">ביטול</button>`;
-  $('#sheet').hidden = false;
-  $('#sbox').querySelectorAll('.opts').forEach(g => g.onclick = e => { const b = e.target.closest('button'); if (!b) return; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
-  $('#cclose').onclick = () => $('#sheet').hidden = true;
-  $('#csend').onclick = () => { $('#sheet').hidden = true; toast('באב-טיפוס התגובה לא נשלחת לשום מקום'); };
+// ───────── compose: inside the residents card, one question at a time (stays on the device in the prototype)
+const CQ = [['עמדה', ['תומכים', 'מתלבטים', 'מתנגדים']], ['חניה', ['קלה', 'בינונית', 'קשה']], ['אווירה', ['שקטה', 'משפחתית', 'צעירה', 'סואנת']], ['רעש', ['שקט', 'בינוני', 'רועש']], ['נציגות', ['פעילה', 'לא פעילה', 'אין']]];
+function compose() { const t = curTab(); t.sub = { compose: { i: 0, ans: {}, text: '' } }; renderDeck({ cam: false, anim: false }); slideBody('l'); }
+function composeHtml(s) {
+  const n = CQ.length + 1, last = s.i === CQ.length;
+  return `<div class="cqh"><button class="back" id="tBack">› חזרה</button><span class="muted">${s.i + 1}/${n}</span></div>
+    ${last ? `<div class="cq">מה חשוב לדעת על הבניין?</div>
+      <textarea id="ctext" placeholder="אנונימי. בלי פרטים על שכנים מסוימים." maxlength="600">${esc(s.text)}</textarea>
+      <button class="btn" id="csend">שליחה לאישור</button>
+      <span class="muted">מתפרסם רק אחרי אישור.</span>`
+    : `<div class="cq">${CQ[s.i][0]}</div>
+      <div class="opts big" id="copts">${CQ[s.i][1].map(x => `<button class="${s.ans[CQ[s.i][0]] === x ? 'on' : ''}">${x}</button>`).join('')}</div>`}`;
+}
+function slideBody(dir) { const b = $('#body'); b.classList.remove('slide-l', 'slide-r', 'swap'); void b.offsetWidth; b.classList.add(dir === 'r' ? 'slide-r' : 'slide-l'); }
+function bindCompose(t) {
+  const s = t.sub.compose, step = (d) => { s.i += d; renderDeck({ cam: false, anim: false }); slideBody(d > 0 ? 'l' : 'r'); };
+  $('#tBack').onclick = () => { if ($('#ctext')) s.text = $('#ctext').value; if (s.i > 0) step(-1); else { delete t.sub; renderDeck({ cam: false, anim: false }); slideBody('r'); } };
+  if ($('#copts')) $('#copts').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    s.ans[CQ[s.i][0]] = b.textContent; $('#copts').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    setTimeout(() => step(1), 220);                       // a beat to see the choice, then the next question
+  };
+  if ($('#csend')) $('#csend').onclick = () => { delete t.sub; renderDeck({ cam: false, anim: false }); slideBody('r'); toast('באב-טיפוס התגובה לא נשלחת לשום מקום'); };
 }
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('#sheet').hidden = true; });
 

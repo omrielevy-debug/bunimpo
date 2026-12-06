@@ -166,3 +166,10 @@ a.btn{text-decoration:none;gap:6px}
 
 /* back to the list inside a card */
 .back{align-self:flex-start;font-size:13px;font-weight:700;color:var(--acc);padding:2px 0 4px}
+
+/* compose inside the residents card */
+.cqh{display:flex;justify-content:space-between;align-items:center}
+.cq{font-size:20px;font-weight:800;color:var(--ink);margin:6px 0 4px}
+.opts.big{gap:8px}.opts.big button{padding:11px 18px;font-size:15px;background:rgba(255,255,255,.62)}
+.opts.big button.on{background:var(--ink);color:#fff}
+#ctext{min-height:110px}
