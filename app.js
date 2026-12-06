@@ -18,6 +18,7 @@ function kbCheck() {
   phone.classList.toggle('kbdeck', open && !!document.activeElement.closest('#deck'));
   phone.style.setProperty('--kb', (open ? kb : 0) + 'px');
   phone.style.setProperty('--sugMax', Math.max(120, H0.v - kb - 238 - 70 - 12) + 'px');
+  phone.style.setProperty('--sugUp', Math.max(120, H0.v - kb - 10 - 70 - 110) + 'px');
   if (open && (scrollY || document.scrollingElement?.scrollTop)) scrollTo(0, 0);   // the browser may scroll to the field; we place it ourselves
 }
 lockH();
@@ -306,7 +307,6 @@ $('#q').addEventListener('input', () => {
         if (items.length >= 5) break;
       }
       if (!items.length || $('#q').value.trim() !== v) { hideSugg(); return; }
-      if (!$('#search').classList.contains('mid')) { showGhost(items); return; }   // at the bottom: complete inside the box, no list
       sugBox.innerHTML = items.map((x, i) => `<button type="button" data-i="${i}" role="option">${ic(x.num ? 'house' : 'pin', 'currentColor', 15)}<span>${esc(x.lbl)}</span>${x.num ? '' : '<small>הוסיפו מספר בית</small>'}</button>`).join('');
       sugBox._items = items; sugBox.hidden = false;
     } catch {}

@@ -208,3 +208,7 @@ a.btn{text-decoration:none;gap:6px}
 /* typing inside a card (resident comment): the card rises above the keyboard */
 #phone.kbdeck #deck{bottom:calc(var(--kb) + 8px);max-height:calc(100% - var(--kb) - 70px)}
 #phone.kbdeck #tray,#phone.kbdeck #tip,#phone.kbdeck #search{display:none!important}
+
+/* repeat search: suggestions above the box; the open card steps aside while typing an address */
+#phone.kb #search:not(.mid) #sugg{max-height:var(--sugUp);overflow:auto}
+#phone:has(#q:focus) #deck,#phone:has(#q:focus) #tip{opacity:0;pointer-events:none;transition:opacity .2s}
