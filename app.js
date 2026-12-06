@@ -3,6 +3,30 @@ window.addEventListener('error', e => { const s = document.getElementById('statu
 // ───────── basics
 const $ = s => document.querySelector(s);
 const phone = $('#phone');
+// ── keyboard: lock the screen height so the keyboard only covers the bottom (no jump), then glide things above it
+const H0 = { v: innerHeight };
+const typing = () => !!document.activeElement?.matches?.('input,textarea');
+function lockH() {
+  if (matchMedia('(min-width:600px)').matches) { phone.style.height = ''; return; }
+  if (!typing()) H0.v = innerHeight;
+  phone.style.height = H0.v + 'px';
+}
+function kbCheck() {
+  const vv = window.visualViewport; if (!vv) return;
+  const kb = Math.max(0, H0.v - vv.height - vv.offsetTop), open = kb > 120 && typing() && !matchMedia('(min-width:600px)').matches;
+  phone.classList.toggle('kb', open);
+  phone.classList.toggle('kbdeck', open && !!document.activeElement.closest('#deck'));
+  phone.style.setProperty('--kb', (open ? kb : 0) + 'px');
+  phone.style.setProperty('--sugMax', Math.max(120, H0.v - kb - 238 - 70 - 12) + 'px');
+  if (open && (scrollY || document.scrollingElement?.scrollTop)) scrollTo(0, 0);   // the browser may scroll to the field; we place it ourselves
+}
+lockH();
+addEventListener('resize', () => { lockH(); kbCheck(); });
+addEventListener('orientationchange', () => setTimeout(() => { lockH(); kbCheck(); }, 400));
+window.visualViewport?.addEventListener('resize', kbCheck);
+window.visualViewport?.addEventListener('scroll', kbCheck);
+document.addEventListener('focusin', () => { kbCheck(); setTimeout(kbCheck, 120); setTimeout(kbCheck, 400); });
+document.addEventListener('focusout', () => setTimeout(kbCheck, 60));
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const R = 6371000, rad = d => d * Math.PI / 180;
 const dist = (a, b) => { const dLat = rad(b[1] - a[1]), dLng = rad(b[0] - a[0]); const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[1])) * Math.cos(rad(b[1])) * Math.sin(dLng / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };

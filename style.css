@@ -3,7 +3,7 @@
 #phone[data-pal=p3]{--land:#D9DCDF;--ink:#161A22;--mut:#646A73;--sub:#454B55;--acc:#2348C8;--accR:35,72,200;--zone:#14286E;--ren:#8EA6F0;--neu:#A9AFB6;--inkR:22,26,34;--shR:20,30,50}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{margin:0;height:100%;background:#2b2a2e;font-family:Heebo,system-ui,sans-serif;overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#2b2a2e;font-family:Heebo,system-ui,sans-serif;overscroll-behavior:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 #phone{position:relative;width:100%;height:100%;overflow:hidden;background:var(--land);color:var(--ink)}
 @media (min-width:600px){body{display:flex;align-items:center;justify-content:center}#phone{width:auto;height:min(92vh,900px);aspect-ratio:390/844;border-radius:40px;box-shadow:0 30px 80px rgba(0,0,0,.45)}}
@@ -197,3 +197,14 @@ a.btn{text-decoration:none;gap:6px}
 /* back to the searched address */
 #backHome{height:40px;padding:0 14px;border-radius:20px;font:700 13px Heebo,sans-serif;color:var(--ink);max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:coachIn .4s cubic-bezier(.2,.8,.2,1) both}
 .home.ghost{background:none;border:0;padding:0;cursor:pointer}.home.ghost>svg{opacity:.4}
+
+/* keyboard open: the logo moves up a little, the search box glides under it, suggestions below the box */
+#intro h1{transition:top .35s cubic-bezier(.2,.8,.2,1)}
+#phone.kb #intro h1{top:calc(env(safe-area-inset-top) + 100px)}
+#phone.kb #search.mid{bottom:calc(100% - env(safe-area-inset-top) - 238px)}
+#phone.kb #search.mid #sugg{max-height:var(--sugMax);overflow:auto}
+#phone.kb #search:not(.mid){bottom:calc(var(--kb) + 10px)}
+#phone.kb #search{transition:bottom .35s cubic-bezier(.2,.8,.2,1)}
+/* typing inside a card (resident comment): the card rises above the keyboard */
+#phone.kbdeck #deck{bottom:calc(var(--kb) + 8px);max-height:calc(100% - var(--kb) - 70px)}
+#phone.kbdeck #tray,#phone.kbdeck #tip,#phone.kbdeck #search{display:none!important}
