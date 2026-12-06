@@ -193,3 +193,7 @@ a.btn{text-decoration:none;gap:6px}
 .sbar b{position:absolute;top:0;bottom:0;right:0;border-radius:4px;background:var(--acc)}
 .sbar s{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);margin-right:-1px}
 .sig .sm{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
+
+/* back to the searched address */
+#backHome{height:40px;padding:0 14px;border-radius:20px;font:700 13px Heebo,sans-serif;color:var(--ink);max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:coachIn .4s cubic-bezier(.2,.8,.2,1) both}
+.home.ghost{background:none;border:0;padding:0;cursor:pointer}.home.ghost>svg{opacity:.4}

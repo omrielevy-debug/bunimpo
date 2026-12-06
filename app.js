@@ -352,9 +352,26 @@ async function closeSearch() {
   if (wasOpen) await wait(520);                                     // the box shrinks into the circle
   if (sb.classList.contains('mid')) { sb.classList.remove('mid', 'left'); phone.classList.add('searched'); await wait(650); }   // then the circle drops to its corner
 }
-async function goHome(c, lbl) {
+// ── moving to another building from a project card, and back to the address that was searched
+let origin = null, originMarker = null;
+const jumpLabel = f => String(f.addr || '').split(',')[0].trim() || CAT[f.cat] || 'הבניין';
+function jumpTo(f) { if (f?.c) goHome(f.c, jumpLabel(f), { fast: true }); }
+function backToOrigin() { if (origin) goHome(origin.c, origin.lbl, { fast: true }); }
+function showOrigin() {
+  originMarker?.remove(); originMarker = null;
+  const away = origin && home && (origin.c[0] !== home.lng || origin.c[1] !== home.lat);
+  $('#backHome').hidden = !away;
+  if (!away) return;
+  $('#backHome').textContent = `› חזרה ל${origin.lbl}`;
+  const el = document.createElement('button'); el.className = 'home ghost'; el.setAttribute('aria-label', `חזרה ל${origin.lbl}`);
+  el.innerHTML = homeSvg(C().ink);
+  el.addEventListener('click', e => { e.stopPropagation(); backToOrigin(); });
+  originMarker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(origin.c).addTo(map);
+}
+$('#backHome').onclick = backToOrigin;
+async function goHome(c, lbl, o = {}) {
   const run = ++cine;
-  await closeSearch();
+  if (!o.fast) { await closeSearch(); origin = { c, lbl }; }       // a searched address is the one to come back to
   if (run !== cine) return;
   home = { lng: c[0], lat: c[1], label: lbl }; homeH = 0;
   phone.classList.add('searched');
@@ -367,7 +384,15 @@ async function goHome(c, lbl) {
   homePlan = D.plans.features.find(f => f.properties.pinui && inGeom(c, f.geometry))?.properties || null;
   homeSig = sigStage(c, lbl);
   map.getSource('rings').setData({ type: 'FeatureCollection', features: [300, 150, 50].map(r => ({ type: 'Feature', properties: { r }, geometry: { type: 'LineString', coordinates: circle(c, r) } })) });
-  placesCache = null; clearPois(); showForCard(true);
+  placesCache = null; clearPois(); showOrigin();
+  if (o.fast) {                                  // a short move straight to the building, then its card
+    await moveDone(() => map.easeTo({ center: c, zoom: 17.9, pitch: 63, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 1300 }));
+    if (run !== cine) return;
+    await idleOr(700); highlightHome(); findPlaces();
+    tabs.push({ id: ++tabSeq, kind: 'card', k: 'bld' }); act = 0; showTray(); renderDeck({ grow: $('#tray [data-k="bld"]') });
+    return;
+  }
+  showForCard(true);
   // 1) fly in, 2) slow move around the building, 3) settle on a low angled view
   const b0 = map.getBearing();
   await moveDone(() => map.flyTo({ center: c, zoom: 17.2, pitch: 52, bearing: b0 - 35, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 2600, essential: true }));
@@ -795,6 +820,7 @@ function bindBody() {
   if ($('#tBack')) $('#tBack').onclick = () => { const t = curTab(); if (t.sub?.f) clearSel(); delete t.sub; renderDeck(); };
   if (curTab()?.sub?.compose) bindCompose(curTab());
   if ($('#tStand')) $('#tStand').onclick = () => street(x?.f?.c || x?.pt?.c || x?.place?.c);
+  if ($('#tJump')) $('#tJump').onclick = () => jumpTo(x.f);
   $('#body').querySelectorAll('[data-p]').forEach(el => el.onclick = () => { const [k, i] = el.dataset.p.split(':'); const p = placesCache?.[k]?.[+i]; if (p) openPlace(p); });
   if ($('#tFull')) $('#tFull').onclick = () => { x.expanded = true; renderDeck({ cam: false }); };
   if ($('#tHere')) $('#tHere').onclick = () => goHome(x.pt.c, x.pt.lbl);
@@ -907,7 +933,7 @@ function extraHtml(x) {
     if (e?.hist) h += `<span class="muted">${esc(e.hist)}</span>`;
     h += links(f);
   }
-  return h + `<div class="btns"><button class="btn" id="tStand">לעמוד כאן</button>${x.expanded ? '' : '<button class="btn ghost" id="tFull">לכרטיס המלא</button>'}</div>`;
+  return h + `<div class="btns"><button class="btn" id="tJump">לבניין הזה</button>${x.expanded ? '' : '<button class="btn ghost" id="tFull">לכרטיס המלא</button>'}</div>`;
 }
 async function tapInfo(ll) {
   const c = [ll.lng, ll.lat];
