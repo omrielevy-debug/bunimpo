@@ -14,7 +14,7 @@ const SINCE = new Date(Date.now() - 2 * 365.25 * 864e5);          // two years b
 const log = { started: new Date().toISOString(), pages: {}, xhr: [], errors: [] };
 let state = { docs: {}, reqs: [] };
 try { state = JSON.parse(await readFile('data/protocols.json', 'utf8')); } catch {}
-if (state.v !== 2) state = { v: 2, docs: {}, reqs: [] };           // format changed: read everything again
+if (state.v !== 3) state = { v: 3, docs: {}, reqs: [], missing: state.missing || {} };           // format changed: read everything again
 
 // ── 1) links
 const links = new Map();
@@ -99,9 +99,12 @@ for (const [href, title] of links) {
       if (!found.has(rm[1])) found.set(rm[1], { req: rm[1], file: fm[1], kind: kindOf(line), line: line.replace(/\s+/g, ' ').trim().slice(0, 160) });
     }
     // decisions: each request's section starts with "בקשת רישוי: NN-NNNN"; the first decision word after "ההחלטה" in it
-    const parts = text.split(/בקשת רישוי:\s*/).slice(1);
-    for (const p of parts) {
-      const r = p.match(/^(\d{2}-\d{4})/)?.[1]; if (!r || !found.has(r)) continue;
+    // the label and the number can come out in either order in right-to-left text
+    const marks = [...text.matchAll(/בקשת רישוי:?\s*(\d{2}-\d{4})|(\d{2}-\d{4})\s*:?\s*בקשת רישוי/g)].map(m => ({ r: m[1] || m[2], at: m.index }));
+    if (!log.snippet && marks.length) log.snippet = text.slice(Math.max(0, marks[0].at - 300), marks[0].at + 1500);
+    const parts = marks.map((m, i) => [m.r, text.slice(m.at, marks[i + 1]?.at ?? text.length)]);
+    for (const [r, p] of parts) {
+      if (!found.has(r)) continue;
       const after = p.split(/ההחלטה/)[1] || '';
       const d = DECIDE.find(([re]) => re.test(after.slice(0, 600)));
       if (d) found.get(r).decision = d[1];
