@@ -1,0 +1,26 @@
+{
+ "updated": "2026-12-09T14:11:34.766Z",
+ "sources": {
+  "live": {
+   "count": 4342,
+   "prev": null,
+   "ok": true
+  },
+  "sites": {
+   "count": 1611,
+   "prev": 1611,
+   "ok": true
+  },
+  "addresses": {
+   "count": 52208,
+   "prev": null,
+   "ok": true
+  }
+ },
+ "dropped": {
+  "permits": 1
+ },
+ "kept": [],
+ "rovaPermits": 15,
+ "ok": true
+}
