@@ -139,8 +139,10 @@ try {
   const pj = JSON.parse(await readFile('data/projects.json', 'utf8')).items;
   const inGIS = new Set(pj.map(p => { const s = String(p.req ?? ''); return s.length === 8 ? `${s.slice(2, 4)}-${s.slice(4)}` : null; }).filter(Boolean));
   const recent = state.reqs.filter(r => ['tamaNew', 'tamaAdd', 'new'].includes(r.kind) && r.date && (Date.now() - new Date(r.date)) < 120 * 864e5);
-  const hit = recent.filter(r => inGIS.has(r.req)).length;
-  state.coverage = { asOf: new Date().toISOString().slice(0, 10), discussed: recent.length, onCityMap: hit, pct: recent.length ? Math.round(hit / recent.length * 1000) / 10 : null };
+  const hit = recent.filter(r => inGIS.has(r.req)).length, inApp = recent.filter(r => inGIS.has(r.req) || r.c).length;
+  const pc = n => recent.length ? Math.round(n / recent.length * 1000) / 10 : null;
+  // pct: on the city's permit map alone; appPct: in the app, which adds the protocol-only requests it could place
+  state.coverage = { asOf: new Date().toISOString().slice(0, 10), discussed: recent.length, onCityMap: hit, pct: pc(hit), inApp, appPct: pc(inApp) };
   log.coverage = state.coverage;
 } catch (e) { log.errors.push('coverage ' + e.message); }
 state.updated = new Date().toISOString();
