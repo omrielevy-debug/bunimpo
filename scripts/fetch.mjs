@@ -141,7 +141,12 @@ for (const p of permits) {
   p.newb = /בני[י]?ה חדשה|הריסה/.test(`${p.type} ${p.what}`);
 }
 health.rovaPermits = permits.filter(p => p.rova).length;
-const live = permits.filter(p => p.tama || p.rova || p.newb).filter(p => !p.d.occ || recent(p.d.occ)).filter(p => p.d.open && new Date(p.d.open).getFullYear() >= 2008);
+const live0 = permits.filter(p => p.tama || p.rova || p.newb).filter(p => !p.d.occ || recent(p.d.occ)).filter(p => p.d.open && new Date(p.d.open).getFullYear() >= 2008);
+// One request can cover several buildings and arrives once per building: keep it once, at the middle of its buildings.
+const byReq = new Map();
+for (const p of live0) { const k = p.req ?? 'id' + p.id; if (!byReq.has(k)) byReq.set(k, { ...p, pts: [] }); byReq.get(k).pts.push(p.c); }
+const live = [...byReq.values()].map(({ pts, ...p }) => ({ ...p, c: [r5(pts.reduce((a, q) => a + q[0], 0) / pts.length), r5(pts.reduce((a, q) => a + q[1], 0) / pts.length)], nb: pts.length }));
+health.duplicatesMerged = live0.length - live.length;
 stats.counts.live = live.length;
 
 if (guard('live', live.length, 'projects.json')) await writeFile('data/projects.json', JSON.stringify({ updated: now, items: live }));
