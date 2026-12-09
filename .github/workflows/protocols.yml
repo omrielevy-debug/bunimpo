@@ -1,0 +1,38 @@
+name: Read planning committee protocols
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '43 3 * * *'
+  push:
+    paths: ['scripts/protocols.mjs', '.github/workflows/protocols.yml']
+permissions:
+  contents: write
+  pages: write
+concurrency: data
+jobs:
+  protocols:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Tools (PDF text, headless browser)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+          npm i --no-save playwright@1.48.2
+          npx playwright install --with-deps chromium
+      - run: node scripts/protocols.mjs
+      - name: Commit data
+        run: |
+          git config user.name "bunimpo-data"
+          git config user.email "actions@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "Update planning protocols"
+          git pull --rebase
+          git push
+      - name: Rebuild the site
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api -X POST repos/${{ github.repository }}/pages/builds || true

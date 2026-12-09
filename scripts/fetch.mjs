@@ -157,15 +157,15 @@ await writeFile('data/stats.json', JSON.stringify(stats, null, 1));
 
 // 6) Street addresses (527): the app's own address search — instant, in Hebrew, no outside service.
 try {
-  const A = await layer(527, ['t_rechov', 'ms_bayit', 'knisa', 'lon', 'lat', 'ms_gush', 'ms_chelka'], 'oid_ktovet', '1=1', false);
-  const streets = [], si = new Map(), rows = [];
+  const A = await layer(527, ['t_rechov', 'k_rechov', 'ms_bayit', 'knisa', 'lon', 'lat', 'ms_gush', 'ms_chelka'], 'oid_ktovet', '1=1', false);
+  const streets = [], codes = [], si = new Map(), rows = [];
   for (const f of A) {
     const a = f.properties || f.attributes || {}, st = txt(a.t_rechov, 60), c = [r5(+a.lon), r5(+a.lat)];
     if (!st || !a.ms_bayit || !inTA(c)) { health.dropped.addresses = (health.dropped.addresses || 0) + 1; continue; }
-    if (!si.has(st)) { si.set(st, streets.length); streets.push(st); }
+    if (!si.has(st)) { si.set(st, streets.length); streets.push(st); codes.push(a.k_rechov ?? null); }
     rows.push([si.get(st), a.ms_bayit, txt(a.knisa, 4) || '', c[0], c[1], a.ms_gush || 0, a.ms_chelka || 0]);
   }
-  if (guard('addresses', rows.length, 'addresses.json')) await writeFile('data/addresses.json', JSON.stringify({ updated: now, streets, a: rows }));
+  if (guard('addresses', rows.length, 'addresses.json')) await writeFile('data/addresses.json', JSON.stringify({ updated: now, streets, codes, a: rows }));
 } catch (e) { health.sources.addresses = { ok: false, error: e.message }; }
 
 health.ok = Object.values(health.sources).every(x => x.ok !== false);
