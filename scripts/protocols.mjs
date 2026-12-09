@@ -14,7 +14,7 @@ const SINCE = new Date(Date.now() - 2 * 365.25 * 864e5);          // two years b
 const log = { started: new Date().toISOString(), pages: {}, xhr: [], errors: [] };
 let state = { docs: {}, reqs: [] };
 try { state = JSON.parse(await readFile('data/protocols.json', 'utf8')); } catch {}
-if (state.v !== 3) state = { v: 3, docs: {}, reqs: [], missing: state.missing || {} };           // format changed: read everything again
+if (state.v !== 4) state = { v: 4, docs: {}, reqs: [], missing: state.missing || {} };           // format changed: read everything again
 
 // ── 1) links
 const links = new Map();
@@ -69,7 +69,7 @@ const dateOf = (name, text) => {
 };
 const DECIDE = [[/לא לאשר|לדחות את הבקשה|לסרב/, 'נדחתה'], [/לשוב ולדון|לדחות את הדיון|להעביר לדיון|לשוב לדיון/, 'הדיון נדחה'], [/לאשר/, 'אושרה']];
 // what the request is for, read from its own section (the agenda line is cut across columns)
-const kindOf = t => { const tama = /תמ"?א\s*38/.test(t), nw = /בני[י]?ה חדשה/.test(t);
+const kindOf = t => { const tama = /תמ["״׳']?א/.test(t), nw = /בני[י]?ה חדשה/.test(t);
   return tama && nw ? 'tamaNew' : tama ? 'tamaAdd' : nw ? 'new' : /הריסה/.test(t) ? 'demolish' : /תוספות? בני[י]?ה|תוספת קומ/.test(t) ? 'add' : 'other'; };
 const TYPE = /(תוספות? בני[י]?ה[^|]{0,40}?תמ"?א\s*38|בני[י]?ה חדשה[^|]{0,30}?תמ"?א\s*38|בני[י]?ה חדשה[^|]{0,40}|תוספות? בני[י]?ה[^|]{0,40}|הריסה[^|]{0,30}|שינויים[^|]{0,30}|שימוש חורג[^|]{0,30})/;
 await mkdir('/tmp/prot', { recursive: true });
@@ -108,7 +108,10 @@ for (const [href, title] of links) {
       const after = p.split(/ההחלטה/)[1] || '';
       const d = DECIDE.find(([re]) => re.test(after.slice(0, 600)));
       if (d) found.get(r).decision = d[1];
-      const k = kindOf(p.slice(0, 2500)); if (k !== 'other' || !found.get(r).kind) found.get(r).kind = k;
+      // the "סיווג" (classification) line says exactly what the request is; otherwise the start of the section
+      const cls = p.split('\n').find(l => /סיווג/.test(l));
+      const k = kindOf(cls || p.slice(0, 2500)); if (k !== 'other' || !found.get(r).kind) found.get(r).kind = k;
+      if (cls) found.get(r).cls = cls.replace(/סיווג|תיק בניין|[\d-]{6,}/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
     }
     for (const x of found.values()) state.reqs.push({ ...x, date, body, doc: href });
     state.docs[name] = { date, n: found.size };
