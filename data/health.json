@@ -1,9 +1,9 @@
 {
- "updated": "2026-12-09T14:11:34.766Z",
+ "updated": "2026-12-09T14:26:41.497Z",
  "sources": {
   "live": {
-   "count": 4342,
-   "prev": null,
+   "count": 3665,
+   "prev": 4342,
    "ok": true
   },
   "sites": {
@@ -22,5 +22,6 @@
  },
  "kept": [],
  "rovaPermits": 15,
+ "duplicatesMerged": 677,
  "ok": true
 }
