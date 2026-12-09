@@ -63,8 +63,8 @@ const PAL = {
 let pal = store.get('pal') === 'p3' ? 'p3' : 'p2';
 phone.dataset.pal = pal;
 const C = () => PAL[pal];
-const CAT = { build: 'בבנייה', ren: 'התחדשות בניינית', zone: 'פינוי בינוי' };
-const catColor = k => C()[k];
+const CAT = { build: 'בבנייה', ren: 'התחדשות בניינית', zone: 'פינוי בינוי', new: 'בנייה חדשה' };
+const catColor = k => C()[k === 'new' ? 'neu' : k];
 
 // ───────── map
 maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js', true);
@@ -109,10 +109,11 @@ function paintPal() {
   set('bld', 'fill-extrusion-color', p.bld);
   for (const l of ['street-names', 'hoods']) { set(l, 'text-color', p.label); set(l, 'text-halo-color', p.land); }
   set('cl-halo', 'circle-color', p.build); set('cl', 'circle-color', p.build);
-  set('pt', 'circle-color', ['match', ['get', 'cat'], 'build', p.build, 'zone', p.zone, p.ren]);
+  set('pt', 'circle-color', ['match', ['get', 'cat'], 'build', p.build, 'zone', p.zone, 'new', p.neu, p.ren]);
   set('plans-fill', 'fill-color', ['case', ['get', 'pinui'], p.zone, p.ren]); set('plans-line', 'line-color', ['case', ['get', 'pinui'], p.zone, p.ren]);
   set('rings', 'line-color', ['match', ['get', 'r'], 50, p.build, 150, p.ren, p.neu]);
   set('sel', 'circle-stroke-color', p.ink); set('homebld', 'fill-extrusion-color', p.build);
+  set('lots-fill', 'fill-color', p.land); set('lots-line', 'line-color', p.label); set('lots-txt', 'text-color', p.label); set('lots-txt', 'text-halo-color', p.land);
   document.querySelector('meta[name=theme-color]').content = p.land;
   renderTags(true); if (home) { setHomeMarker(); renderDeck({ anim: false, cam: false }); }
 }
@@ -142,17 +143,34 @@ async function loadData() {
 
 const STAGES = ['הוגשה בקשה', 'התקבל היתר', 'בבנייה', 'גמר בנייה', 'אכלוס'];
 const stageIdx = p => p.d.occ ? 4 : p.d.done ? 3 : p.d.start ? 2 : p.d.permit ? 1 : 0;
+// what kind of project: TAMA 38, the city's plan that replaces it in the centre ("rova"), pinui binui, or a regular new building.
+// A new building inside a pinui binui plan is pinui binui even though its permit is a regular one.
+let pinuiAreas = null;
+function inPinui(c) {
+  pinuiAreas ||= [...D.plans.features.filter(f => f.properties.pinui), ...D.xplan.filter(f => f.properties?.pinui)].map(f => {
+    const xs = f.geometry.coordinates.flat(Infinity), lo = xs.filter((_, i) => !(i % 2)), la = xs.filter((_, i) => i % 2);
+    return { g: f.geometry, b: [Math.min(...lo), Math.min(...la), Math.max(...lo), Math.max(...la)] };
+  });
+  return pinuiAreas.some(a => c[0] >= a.b[0] && c[0] <= a.b[2] && c[1] >= a.b[1] && c[1] <= a.b[3] && inGeom(c, a.g));
+}
+function rtypeOf(p, c) {
+  if (p?.tama) return 'tama';
+  if (p?.rova) return 'rova';
+  if (inPinui(c) && !p?.tamaAdd) return 'pinui';
+  return 'new';
+}
 function buildFeats() {
-  const f = [], siteFiles = new Set();
+  const f = [], siteFiles = new Set(); pinuiAreas = null;
   for (const s of D.sites) {
     if (s.file) siteFiles.add(String(s.file));
-    f.push({ id: 's' + s.id, cat: 'build', c: s.c, kind: 'site', o: s, stage: s.stage || 'אתר בנייה פעיל', addr: s.addr });
+    const tx = `${s.type || ''} ${s.what || ''}`;
+    f.push({ id: 's' + s.id, cat: 'build', c: s.c, kind: 'site', o: s, stage: s.stage || 'אתר בנייה פעיל', addr: s.addr, rtype: /תמ"?א|תמא 38/.test(tx) ? 'tama' : rtypeOf(null, s.c) });
   }
   for (const p of D.projects) {
     const i = stageIdx(p);
-    const building = i === 2;
-    if (building && p.file && siteFiles.has(String(p.file))) { const s = f.find(x => x.kind === 'site' && String(x.o.file) === String(p.file)); if (s) s.permit = p; continue; }
-    f.push({ id: 'p' + p.id, cat: building ? 'build' : 'ren', c: p.c, kind: 'permit', o: p, stage: STAGES[i], addr: p.addr });
+    const building = i === 2, rtype = rtypeOf(p, p.c);
+    if (building && p.file && siteFiles.has(String(p.file))) { const s = f.find(x => x.kind === 'site' && String(x.o.file) === String(p.file)); if (s) { s.permit = p; s.rtype = rtype; } continue; }
+    f.push({ id: 'p' + p.id, cat: building ? 'build' : rtype === 'pinui' ? 'zone' : rtype === 'new' ? 'new' : 'ren', c: p.c, kind: 'permit', o: p, stage: STAGES[i], addr: p.addr, rtype });
   }
   for (const pl of D.plans.features) {
     const a = pl.properties; if (!a.pinui || !a.c) continue;
@@ -201,7 +219,12 @@ map.once('style.load', () => {
   map.addLayer({ id: 'cl-halo', type: 'circle', source: 'proj', filter: ['has', 'point_count'], paint: { 'circle-color': p.build, 'circle-opacity': .18, 'circle-radius': ['step', ['get', 'point_count'], 24, 20, 29, 60, 34] } });
   map.addLayer({ id: 'cl', type: 'circle', source: 'proj', filter: ['has', 'point_count'], paint: { 'circle-color': p.build, 'circle-radius': ['step', ['get', 'point_count'], 16, 20, 20, 60, 24], 'circle-stroke-width': 3, 'circle-stroke-color': '#fff' } });
   map.addLayer({ id: 'cl-n', type: 'symbol', source: 'proj', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
-  map.addLayer({ id: 'pt', type: 'circle', source: 'proj', maxzoom: 16, filter: ['!', ['has', 'point_count']], paint: { 'circle-color': ['match', ['get', 'cat'], 'build', p.build, 'zone', p.zone, p.ren], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 4, 16, 7], 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' } });
+  map.addLayer({ id: 'pt', type: 'circle', source: 'proj', maxzoom: 16, filter: ['!', ['has', 'point_count']], paint: { 'circle-color': ['match', ['get', 'cat'], 'build', p.build, 'zone', p.zone, 'new', p.neu, p.ren], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 4, 16, 7], 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' } });
+  // empty lots: buildings that were demolished and not yet rebuilt (the base map may still draw the old building)
+  map.addSource('lots', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'lots-fill', type: 'fill', source: 'lots', paint: { 'fill-color': p.land, 'fill-opacity': .95 } });
+  map.addLayer({ id: 'lots-line', type: 'line', source: 'lots', paint: { 'line-color': p.label, 'line-width': 1.4, 'line-dasharray': [2, 2] } });
+  map.addLayer({ id: 'lots-txt', type: 'symbol', source: 'lots', minzoom: 15.5, layout: { 'text-field': ['get', 'lbl'], 'text-size': 11, 'text-font': ['Noto Sans Regular'], 'text-max-width': 7 }, paint: { 'text-color': p.label, 'text-halo-color': p.land, 'text-halo-width': 1.2 } });
   map.addSource('homebld', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({ id: 'homebld', type: 'fill-extrusion', source: 'homebld', paint: { 'fill-extrusion-color': p.build, 'fill-extrusion-height': ['+', ['get', 'h'], .6], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-opacity': 1 } });
   for (const l of ['cl-halo', 'cl', 'cl-n', 'pt', 'plans-fill', 'plans-line']) map.setLayoutProperty(l, 'visibility', 'none');
@@ -296,9 +319,12 @@ $('#q').addEventListener('input', () => {
   if (v.length < 2) { hideSugg(); return; }
   sugT = setTimeout(async () => {
     try {
+      await loadAddr();
+      let items = localSuggest(v);
+      if (items && items.length) { if ($('#q').value.trim() !== v) return; showSugg(items); return; }
       sugAbort?.abort(); sugAbort = new AbortController();
       const fs = await photon(v, 8, sugAbort.signal);
-      const seen = new Set(), items = [];
+      const seen = new Set(); items = [];
       for (const f of fs) {
         const a = f.properties || {}, num = a.housenumber, street = a.street || (a.osm_key === 'highway' ? a.name : null);
         if (!street) continue;
@@ -307,11 +333,14 @@ $('#q').addEventListener('input', () => {
         if (items.length >= 5) break;
       }
       if (!items.length || $('#q').value.trim() !== v) { hideSugg(); return; }
-      sugBox.innerHTML = items.map((x, i) => `<button type="button" data-i="${i}" role="option">${ic(x.num ? 'house' : 'pin', 'currentColor', 15)}<span>${esc(x.lbl)}</span>${x.num ? '' : '<small>הוסיפו מספר בית</small>'}</button>`).join('');
-      sugBox._items = items; sugBox.hidden = false;
+      showSugg(items);
     } catch {}
-  }, 280);
+  }, ADDR ? 60 : 280);
 });
+function showSugg(items) {
+  sugBox.innerHTML = items.map((x, i) => `<button type="button" data-i="${i}" role="option">${ic(x.num ? 'house' : 'pin', 'currentColor', 15)}<span>${esc(x.lbl)}</span>${x.num ? '' : '<small>הוסיפו מספר בית</small>'}</button>`).join('');
+  sugBox._items = items; sugBox.hidden = false;
+}
 sugBox.addEventListener('pointerdown', e => e.preventDefault());   // keep the keyboard while choosing
 sugBox.addEventListener('click', e => {
   const b = e.target.closest('[data-i]'); if (!b) return; const x = sugBox._items[+b.dataset.i]; hideSugg();
@@ -322,6 +351,7 @@ $('#sform').addEventListener('submit', async e => {
   e.preventDefault();
   const s = $('#search');
   if (!s.classList.contains('open')) {   // keyboard only when the box itself is tapped
+    loadAddr();                                                       // the address list loads while the box opens
     if (s.classList.contains('mid') && !s.classList.contains('left')) { s.classList.add('left'); setTimeout(() => s.classList.add('open'), 380); }   // in the middle: slide left, then the box opens
     else s.classList.add('open');   // in the corner: opens to the right over the tray
     return;
@@ -346,7 +376,47 @@ async function photon(q, limit = 10, signal) {
   if (!r.ok) r = await fetch(u, { signal, headers: { 'Accept-Language': 'he' } });
   return (await r.json()).features || [];
 }
+// ── the city's own address list (loaded once): instant suggestions in Hebrew and exact matches, no outside service
+let ADDR = null, addrP = null;
+function loadAddr() {
+  return addrP ||= getJ('data/addresses.json').then(j => {
+    const S = j.streets.map(n => ({ n, k: normSt(n), rows: [] }));
+    for (const r of j.a) S[r[0]]?.rows.push(r);
+    for (const s of S) s.rows.sort((a, b) => a[1] - b[1] || String(a[2]).localeCompare(String(b[2])));
+    return (ADDR = S);
+  }).catch(() => null);
+}
+const addrItem = (s, r) => ({ lbl: `${s.n} ${r[1]}${r[2] || ''}`, num: true, c: [r[3], r[4]], street: s.n, parcel: r[5] ? `${r[5]}/${r[6]}` : null });
+function streetsFor(st) {
+  const want = normSt(st); if (!want || !ADDR) return [];
+  return ADDR.filter(s => s.k.startsWith(want)).concat(ADDR.filter(s => !s.k.startsWith(want) && s.k.includes(want)));
+}
+function localSuggest(q, max = 5) {
+  if (!ADDR) return null;
+  const { st, num } = parseQ(q), sts = streetsFor(st);
+  if (!sts.length) return [];
+  if (!num) return sts.slice(0, max).map(s => ({ lbl: s.n, num: false, c: [s.rows[0][3], s.rows[0][4]], street: s.n }));
+  const n = String(parseInt(num)), letter = num.replace(/^\d+/, ''), out = [];
+  for (const s of sts) for (const r of s.rows) if (String(r[1]).startsWith(n) && (!letter || r[2] === letter)) out.push([s, r, String(r[1]) === n ? 0 : 1]);
+  return out.sort((a, b) => a[2] - b[2] || a[1][1] - b[1][1]).slice(0, max).map(([s, r]) => addrItem(s, r));
+}
+function localResolve(q) {
+  if (!ADDR) return null;
+  const { st, num } = parseQ(q), sts = streetsFor(st);
+  if (!sts.length) return null;                                         // not a street the city knows: try the outside service
+  const s = sts.find(x => x.k === normSt(st)) || sts[0];
+  if (!num) return { c: [s.rows[0][3], s.rows[0][4]], lbl: s.n, streetOnly: true };
+  const n = parseInt(num), letter = num.replace(/^\d+/, '');
+  const hit = s.rows.find(r => r[1] === n && (r[2] || '') === letter) || (!letter && s.rows.find(r => r[1] === n));
+  if (hit) return addrItem(s, hit);
+  // that number is not on the street: offer the nearest numbers that are
+  return { alts: [...s.rows].sort((a, b) => Math.abs(a[1] - n) - Math.abs(b[1] - n)).slice(0, 5).map(r => addrItem(s, r)) };
+}
 async function resolveAddress(q) {
+  await loadAddr();
+  const loc = localResolve(q);
+  if (loc && !loc.streetOnly) return loc.alts ? { alts: loc.alts } : { c: loc.c, lbl: loc.lbl };
+  if (loc?.streetOnly) return { c: loc.c, lbl: loc.lbl };
   const { st, num } = parseQ(q), want = normSt(st);
   const same = name => { const n = normSt(name); return n && want && (n === want || n.startsWith(want) || want.startsWith(n)); };
   let feats = []; try { feats = await photon(q); } catch {}
@@ -450,11 +520,41 @@ function highlightHome() {
   if (!cand.length) return;
   // exactly one building: the polygon the address is in, otherwise the one whose wall is closest
   const hit = cand.find(x => pip(c, x.poly)) || cand.map(x => [x, edgeDist(c, x.poly)]).sort((a, b) => a[1] - b[1])[0][0];
+  if (hit.f.id != null && lotHidden.has(hit.f.id)) { map.getSource('homebld').setData({ type: 'FeatureCollection', features: [] }); homeH = 0; liftHome(); return; }   // the home building was demolished: no pink building
   const r0 = hit.poly[0], cx = r0.reduce((a, q) => a + q[0], 0) / r0.length, cy = r0.reduce((a, q) => a + q[1], 0) / r0.length;
   const poly = hit.poly.map(r => r.map(([x, y]) => [cx + (x - cx) * 1.02, cy + (y - cy) * 1.02]));
   homeH = hit.f.properties.render_height || 12; liftHome();
   map.getSource('homebld').setData({ type: 'Feature', geometry: { type: 'Polygon', coordinates: poly }, properties: { h: homeH + .4, b: hit.f.properties.render_min_height || 0 } });
 }
+// ── empty lots: a building demolished for rebuilding (TAMA 38/2 or pinui binui) whose works started and have not ended.
+// The base map's old building is hidden only when its id belongs to that one building alone; otherwise it is left as is.
+const lotHidden = new Set(), lotFeats = new Map();
+const demolished = x => { const p = x.kind === 'permit' ? x.o : x.permit, tx = `${p?.type || ''} ${p?.what || ''} ${x.o?.what || ''}`;
+  return (p?.tamaNew || x.rtype === 'pinui' || /הריסה/.test(tx)) && (p ? p.d.start && !p.d.done && !p.d.occ : x.kind === 'site'); };
+function findLots() {
+  if (!home || !map.getLayer('bld') || map.getZoom() < 15.5) return;
+  const W = map.getCanvas().clientWidth, H = map.getCanvas().clientHeight;
+  let changed = false;
+  for (const x of D.feats) {
+    if (lotFeats.has(x.id) || !demolished(x) || dist([home.lng, home.lat], x.c) > 900) continue;
+    const pt = map.project(x.c); if (pt.x < 0 || pt.y < 0 || pt.x > W || pt.y > H) continue;
+    const near = map.queryRenderedFeatures([[pt.x - 40, pt.y - 40], [pt.x + 40, pt.y + 40]], { layers: ['bld'] });
+    const hit = near.find(f => partsOf(f).some(poly => pip(x.c, poly)));
+    lotFeats.set(x.id, null);
+    if (!hit || hit.id == null) continue;
+    const same = map.queryRenderedFeatures({ layers: ['bld'], filter: ['==', ['id'], hit.id] });
+    const alone = same.every(f => partsOf(f).every(poly => dist(x.c, poly[0][0]) < 80));
+    if (!alone) continue;
+    lotHidden.add(hit.id); changed = true;
+    const lbl = x.rtype === 'pinui' ? 'נהרס · נבנה מחדש בפינוי בינוי' : 'נהרס · נבנה מחדש בתמ״א 38';
+    lotFeats.set(x.id, partsOf(hit).map(poly => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: poly }, properties: { lbl } })));
+  }
+  if (!changed) return;
+  map.setFilter('bld', lotHidden.size ? ['!', ['in', ['id'], ['literal', [...lotHidden]]]] : null);
+  map.getSource('lots').setData({ type: 'FeatureCollection', features: [...lotFeats.values()].filter(Boolean).flat() });
+}
+let lotT = null;
+map.on('idle', () => { clearTimeout(lotT); lotT = setTimeout(findLots, 150); });
 // ── 2. pick the side of the building with nothing tall between the camera and the house
 function bestBearing(c) {
   const fs = map.queryRenderedFeatures({ layers: ['bld'] });
@@ -661,6 +761,7 @@ const R_ = {
     } else {
       body += `<div class="empty">לא נמצאה בקשה לתמ״א 38 או בנייה פעילה בכתובת הזאת בנתוני העירייה.</div>`;
     }
+    body += srcLine(m && (m.kind === 'permit' ? m.o : m.permit));
     body += sigHtml();
     body += shareBtn();
     body += row('פינוי בינוי', homePlan ? esc(homePlan.status || 'יש תכנית') : 'לא נמצאה תכנית', homePlan ? esc(homePlan.name || '') : '');
@@ -676,6 +777,7 @@ const R_ = {
     let body = `<span class="type" style="font-size:14px;font-weight:700">${esc(head)}</span>`;
     body += list.slice(0, 8).map(([f, d]) => `<div class="row" data-f="${esc(f.id)}" style="cursor:pointer"><div class="l"><span>${sw(catColor(f.cat), `${CAT[f.cat]} · ${f.stage}`)}</span><b>${fmtM(d)} · ${nearWord(d)}</b></div><div class="muted" style="margin-top:3px">${esc(f.addr || '')}${f.addr ? ' · ' : ''}צפי לאכלוס: ${esc(estTxt(estimate(f)))}${estimate(f)?.lo ? ' (הערכה)' : ''}</div></div>`).join('');
     if (!list.length) body += `<div class="empty">אין פרויקטים רשומים ברדיוס 300 מ׳.</div>`;
+    body += srcLine(null);
     return body + `<div class="legend">${sw(c.ren, 'התחדשות בניינית')}${sw(c.build, 'בבנייה')}${sw(c.zone, 'פינוי בינוי')}<span>טבעות: 50 · 150 · 300 מ׳</span></div>`;
   },
   places() {
@@ -926,6 +1028,14 @@ function openNoHome(x) { // before any search there is no deck; show it in a sma
   if ($('#tHere')) $('#tHere').onclick = () => { $('#sheet').hidden = true; goHome(x.pt.c, x.pt.lbl); };
 }
 function openPlace(p) { clearSel(); openInCard('places', { place: p }); }
+// ── where each fact comes from and how fresh it is; a warning if the city's data has not refreshed for 3 days
+const lastFileDate = p => p ? Object.values(p.d || {}).filter(Boolean).sort().pop() : null;
+function srcLine(p) {
+  const up = D.updated ? new Date(D.updated) : null, stale = up && (Date.now() - up) > 3 * 864e5;
+  const last = lastFileDate(p);
+  return `<span class="muted src">לפי עיריית תל אביב-יפו${last ? ` · שינוי אחרון בתיק: ${new Date(last).toLocaleDateString('he-IL')}` : ''}${up ? ` · נבדק: ${up.toLocaleDateString('he-IL')}` : ''}</span>`
+    + (stale ? `<span class="stale">שימו לב: נתוני העירייה לא התעדכנו מאז ${up.toLocaleDateString('he-IL')}. ייתכן שחלק מהמידע לא עדכני.</span>` : '');
+}
 function extraHtml(x) {
   if (x.place) {
     const p = x.place;
@@ -948,6 +1058,7 @@ function extraHtml(x) {
   if (f.cat === 'build' && d != null) h += `<span class="sub">${d <= 150 ? 'קרוב לבית. בשעות העבודה כנראה ישמעו רעשים.' : 'לא צמוד לבית. רעש, אם בכלל, יהיה חלש.'}</span>`;
   else if (f.cat !== 'build') h += `<span class="sub">עוד אין עבודות. כשהבנייה תתחיל, כנראה ישמעו רעשים.</span>`;
   h += `<span class="muted">צפי לאכלוס: ${esc(estTxt(e))}${e?.lo ? ' · הערכה' : ''}</span>`;
+  h += srcLine(f.kind === 'permit' ? f.o : f.permit);
   if (x.expanded) {
     const p = f.kind === 'permit' ? f.o : f.permit;
     if (p) h += tracker(stageIdx(p)) + ['open', 'permit', 'start', 'done', 'occ'].filter(k => p.d[k]).map(k => row({ open: 'הגשת בקשה', permit: 'היתר', start: 'התחלת בנייה', done: 'גמר', occ: 'אכלוס' }[k], new Date(p.d[k]).toLocaleDateString('he-IL'))).join('');

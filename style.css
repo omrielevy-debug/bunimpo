@@ -212,3 +212,7 @@ a.btn{text-decoration:none;gap:6px}
 /* repeat search: suggestions above the box; the open card steps aside while typing an address */
 #phone.kb #search:not(.mid) #sugg{max-height:var(--sugUp);overflow:auto}
 #phone:has(#q:focus) #deck,#phone:has(#q:focus) #tip{opacity:0;pointer-events:none;transition:opacity .2s}
+
+/* source and freshness of every fact */
+.src{font-size:11px}
+.stale{font-size:12px;font-weight:700;color:var(--ink);background:rgba(255,200,80,.35);border-radius:10px;padding:6px 9px}
