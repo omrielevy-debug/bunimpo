@@ -216,3 +216,6 @@ a.btn{text-decoration:none;gap:6px}
 /* source and freshness of every fact */
 .src{font-size:11px}
 .stale{font-size:12px;font-weight:700;color:var(--ink);background:rgba(255,200,80,.35);border-radius:10px;padding:6px 9px}
+
+/* requests known only from a planning committee protocol */
+.tag.proto{border:1.5px dashed var(--ink)}

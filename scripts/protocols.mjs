@@ -115,6 +115,18 @@ for (const [href, title] of links) {
 const best = new Map();
 for (const r of state.reqs) { const o = best.get(r.req); if (!o || String(r.date) > String(o.date)) best.set(r.req, r); }
 state.reqs = [...best.values()];
+// place each request by its building file: street code (4 digits) and house number (3 digits, maybe a letter)
+try {
+  const A = JSON.parse(await readFile('data/addresses.json', 'utf8')), byFile = new Map();
+  A.a.forEach(r => { const code = A.codes?.[r[0]]; if (code == null) return; const k = `${code}-${r[1]}${r[2] || ''}`; if (!byFile.has(k)) byFile.set(k, { c: [r[3], r[4]], addr: `${A.streets[r[0]]} ${r[1]}${r[2] || ''}` }); });
+  let placed = 0;
+  for (const r of state.reqs) {
+    const m = r.file?.match(/^(\d{4})-(\d{3})([א-ת]?)$/); if (!m) continue;
+    const hit = byFile.get(`${+m[1]}-${+m[2]}${m[3]}`) || byFile.get(`${+m[1]}-${+m[2]}`);
+    if (hit) { r.c = hit.c; r.addr = hit.addr; placed++; }
+  }
+  log.placed = placed;
+} catch (e) { log.errors.push('place ' + e.message); }
 // coverage: of the requests these protocols discussed in the last 4 months that the app shows (TAMA 38, new buildings),
 // how many are also on the city's permit map layer
 try {

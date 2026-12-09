@@ -136,6 +136,7 @@ async function loadData() {
   try { D.xplan = (await getJ('data/xplan.geojson')).features || []; } catch {}
   try { D.compounds = (await getJ('data/compounds.json')).items || []; } catch {}
   try { D.maya = (await getJ('data/maya.json')).items || []; } catch {}
+  try { D.protocols = (await getJ('data/protocols.json')).reqs || []; } catch { D.protocols = []; }
   buildFeats();
   const q = new URLSearchParams(location.search), a = q.get('a');   // opened from a shared link
   if (a && !home) { const [lng, lat] = a.split(',').map(Number); if (isFinite(lng) && isFinite(lat)) { const go = () => goHome([lng, lat], q.get('l') || 'הכתובת'); ready ? setTimeout(go, 600) : map.once('style.load', () => setTimeout(go, 600)); } }
@@ -171,6 +172,13 @@ function buildFeats() {
     const building = i === 2, rtype = rtypeOf(p, p.c);
     if (building && p.file && siteFiles.has(String(p.file))) { const s = f.find(x => x.kind === 'site' && String(x.o.file) === String(p.file)); if (s) { s.permit = p; s.rtype = rtype; } continue; }
     f.push({ id: 'p' + p.id, cat: building ? 'build' : rtype === 'pinui' ? 'zone' : rtype === 'new' ? 'new' : 'ren', c: p.c, kind: 'permit', o: p, stage: STAGES[i], addr: p.addr, rtype });
+  }
+  // requests found only in a planning committee protocol (not yet on the city's permit map): added, marked as such
+  const onMap = new Set(D.projects.map(p => { const s = String(p.req ?? ''); return s.length === 8 ? `${s.slice(2, 4)}-${s.slice(4)}` : null; }));
+  for (const r of D.protocols || []) {
+    if (!r.c || onMap.has(r.req) || !['tamaNew', 'tamaAdd', 'new'].includes(r.kind) || r.decision === 'נדחתה') continue;
+    const rtype = r.kind === 'new' ? (inPinui(r.c) ? 'pinui' : 'new') : 'tama';
+    f.push({ id: 'q' + r.req, cat: rtype === 'tama' ? 'ren' : rtype === 'pinui' ? 'zone' : 'new', c: r.c, kind: 'proto', o: r, stage: r.decision ? `בוועדה: ${r.decision}` : 'נדון בוועדה', addr: r.addr, rtype, proto: true });
   }
   for (const pl of D.plans.features) {
     const a = pl.properties; if (!a.pinui || !a.c) continue;
@@ -251,7 +259,7 @@ function renderTags(force) {
     if (tagMarkers.has(id)) continue;
     const f = D.feats.find(x => x.id === id);
     const el = document.createElement('div');
-    el.className = 'tag' + (id === selId ? ' sel' : '') + (home ? '' : ' dot');
+    el.className = 'tag' + (id === selId ? ' sel' : '') + (home ? '' : ' dot') + (f.proto ? ' proto' : '');
     el.setAttribute('aria-label', CAT[f.cat]);
     el.innerHTML = `<i style="background:${catColor(f.cat)}"></i>${home ? esc(fmtM(dist([home.lng, home.lat], f.c))) : ''}`;
     el.addEventListener('click', ev => { ev.stopPropagation(); openProject(f); });
@@ -707,7 +715,8 @@ const mDate = d => { if (!d) return ''; const x = new Date(d); return isNaN(x) ?
 function sigStage(c, lbl) {
   const ev = [], m = homeMatch, p = m && (m.kind === 'permit' ? m.o : m.permit);
   const city = { src: 'לפי עיריית תל אביב-יפו', url: null };
-  if (m && (m.kind === 'site' || p?.d?.start)) ev.push({ i: 4, line: 'יש בנייה פעילה בבניין.', ...city, d: p?.d?.start || m.o?.start });
+  if (m?.kind === 'proto') ev.push({ i: 3, now: true, line: 'הבקשה להיתר נדונה בוועדת התכנון. בדרך כלל זה אומר שהיזם כבר אסף מספיק חתימות.', src: 'לפי פרוטוקול הוועדה', url: m.o.doc, d: m.o.date });
+  else if (m && (m.kind === 'site' || p?.d?.start)) ev.push({ i: 4, line: 'יש בנייה פעילה בבניין.', ...city, d: p?.d?.start || m.o?.start });
   else if (p?.d?.permit) ev.push({ i: 3, line: 'התקבל היתר לתמ״א 38. היתר ניתן רק אחרי שהושג הרוב הדרוש.', ...city, d: p.d.permit });
   else if (p) ev.push({ i: 3, now: true, line: 'הוגשה בקשה להיתר. בדרך כלל זה אומר שהיזם כבר אסף מספיק חתימות.', ...city, d: p.d.open });
   const xp = D.xplan.map(f => f.properties && inGeom(c, f.geometry) ? f.properties : null).filter(Boolean)
@@ -751,9 +760,14 @@ const R_ = {
   bld() {
     const m = homeMatch, c = C();
     let body = `<span class="sub">${esc(home.label)}${m?.o?.file ? ` · תיק בניין ${esc(m.o.file)}` : ''}</span>`;
-    if (m) {
+    if (m?.kind === 'proto') {
+      const r = m.o, what = { tamaNew: 'הריסה ובנייה מחדש לפי תמ״א 38', tamaAdd: 'תוספת קומות וחיזוק לפי תמ״א 38', new: 'בניין חדש' }[r.kind] || 'בקשה להיתר';
+      body += `<span class="type" style="font-size:13px;font-weight:700">${esc(what)} · ${esc(m.stage)}</span>`;
+      body += `<span class="muted src">לפי פרוטוקול ${esc(r.body)}${r.date ? ` מ־${new Date(r.date).toLocaleDateString('he-IL')}` : ''}. הבקשה עוד לא מופיעה במפת ההיתרים של העירייה.</span><a class="lnk" href="${esc(r.doc)}" target="_blank" rel="noopener">לפרוטוקול ↗</a>`;
+    } else if (m) {
       const p = m.kind === 'permit' ? m.o : m.permit;
-      body += `<span class="type" style="font-size:13px;font-weight:700">${m.kind === 'site' && !p ? 'יש כאן אתר בנייה פעיל' : `התחדשות בניינית (תמ״א 38) · ${esc(m.stage)}`}</span>`;
+      const kindTxt = { tama: 'תמ״א 38', rova: 'תוספת קומות וחיזוק (לפי תכנית העירייה שמחליפה את תמ״א 38)', pinui: 'פינוי בינוי', new: 'בנייה חדשה' }[m.rtype] || 'בנייה';
+      body += `<span class="type" style="font-size:13px;font-weight:700">${m.kind === 'site' && !p ? `יש כאן אתר בנייה פעיל · ${kindTxt}` : `${kindTxt} · ${esc(m.stage)}`}</span>`;
       if (p) body += tracker(stageIdx(p));
       const e = estimate(m);
       body += `<div class="est"><b class="type">צפי לאכלוס: ${esc(estTxt(e))}</b> ${e && !e.done && !e.note ? '<em>הערכה</em>' : ''}${e?.hist ? `<div class="sub" style="margin-top:2px;font-size:12px">${esc(e.hist)}</div>` : ''}</div>`;
@@ -761,7 +775,7 @@ const R_ = {
     } else {
       body += `<div class="empty">לא נמצאה בקשה לתמ״א 38 או בנייה פעילה בכתובת הזאת בנתוני העירייה.</div>`;
     }
-    body += srcLine(m && (m.kind === 'permit' ? m.o : m.permit));
+    if (m?.kind !== 'proto') body += srcLine(m && (m.kind === 'permit' ? m.o : m.permit));
     body += sigHtml();
     body += shareBtn();
     body += row('פינוי בינוי', homePlan ? esc(homePlan.status || 'יש תכנית') : 'לא נמצאה תכנית', homePlan ? esc(homePlan.name || '') : '');
@@ -1052,6 +1066,17 @@ function extraHtml(x) {
       <div class="btns"><button class="btn" id="tHere">לחפש את הכתובת הזאת</button><button class="btn ghost" id="tStand">לעמוד כאן</button></div>`;
   }
   const f = x.f, c = catColor(f.cat), e = estimate(f), d = x.d;
+  if (f.kind === 'proto') {
+    const r = f.o, when = r.date ? new Date(r.date).toLocaleDateString('he-IL') : '';
+    const what = { tamaNew: 'הריסה ובנייה מחדש לפי תמ״א 38', tamaAdd: 'תוספת קומות וחיזוק לפי תמ״א 38', new: 'בניין חדש' }[r.kind] || 'בקשה להיתר';
+    return `<div><span class="badge proto" style="background:${c}">${esc(CAT[f.cat])}</span></div>
+      <span class="t type">${esc(what)}${d != null ? ` · ${fmtM(d)} מהבית` : ''}</span>
+      <span class="sub">${esc(f.addr || '')}</span>
+      ${r.decision ? `<span class="sub">החלטת ${esc(r.body)}: ${esc(r.decision)}</span>` : ''}
+      <span class="muted src">לפי פרוטוקול ${esc(r.body)}${when ? ` מ־${when}` : ''}. הבקשה עוד לא מופיעה במפת ההיתרים של העירייה.</span>
+      <a class="lnk" href="${esc(r.doc)}" target="_blank" rel="noopener">לפרוטוקול ↗</a>
+      <div class="btns"><button class="btn" id="tJump">לבניין הזה</button></div>`;
+  }
   let h = `<div><span class="badge" style="background:${c}">${esc(CAT[f.cat])}</span></div>
     <span class="t type">${esc(f.stage)}${d != null ? ` · ${fmtM(d)} מהבית` : ''}</span>
     <span class="sub">${esc(f.addr || '')}</span>`;
