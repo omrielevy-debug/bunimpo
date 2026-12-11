@@ -1,14 +1,14 @@
 {
- "updated": "2026-12-11T16:13:30.600Z",
+ "updated": "2026-12-11T18:12:07.566Z",
  "sources": {
   "live": {
    "count": 3695,
-   "prev": 3665,
+   "prev": 3695,
    "ok": true
   },
   "sites": {
    "count": 1583,
-   "prev": 1611,
+   "prev": 1583,
    "ok": true
   },
   "addresses": {
