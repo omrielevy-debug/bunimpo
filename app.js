@@ -183,13 +183,20 @@ function addrHtml(f) {
 // "פירוט המבוקש" (what the request asks for) as a tidy list in plain words; the city's own wording if it cannot be read
 function detailsHtml(w) {
   if (!w) return '';
-  const t = String(w).replace(/\s+/g, ' '), L = [];
+  const all = String(w).replace(/\s+/g, ' '), L = [];
+  // the tail of the city's form (gas tank, kindergarten, who the work is for) says nothing to a neighbour
+  const t0 = all.split(/\s*(?:צובר גז|הגורם עבורו|גן ילדים\s*:?\s*קיים|קיים ממ"ד)/)[0];
+  const extra = (t0.match(/פירוט נוסף:\s*(.+)$/) || [])[1];
+  const t = t0.replace(/\s*פירוט נוסף:.*$/, '');
+  const one = (n, a, b) => +n === 1 ? a : `${n} ${b}`;
   let m;
   // demolition and new building: how many floors come down, then what is planned on each level
-  if ((m = t.match(/מספר קומות להריסה[^:]*:\s*(\d+)/))) L.push(`ייהרסו ${m[1]} קומות קיימות`);
+  if ((m = t.match(/מספר קומות להריסה[^:]*:\s*(\d+)/))) L.push(one(m[1], 'תיהרס קומה קיימת אחת', 'קומות קיימות ייהרסו'));
   if ((m = t.match(/כמות קומות מגורים:\s*(\d+)/))) L.push(`בבניין החדש: ${m[1]} קומות מגורים`);
-  if ((m = t.match(/כמות חנויות:\s*(\d+)/))) L.push(`${m[1]} חנויות`);
-  if ((m = t.match(/כמות קומות לתוספת:\s*([\d.]+)/))) { const n = +m[1]; L.push(`יתווספו ${String(n).replace(/\.0+$/, '')} קומות${n % 1 ? '<small>חצי קומה היא קומת גג קטנה יותר</small>' : ''}`); }
+  if ((m = t.match(/כמות יח"ד מבוקשות:\s*(\d+)/))) L.push(one(m[1], 'דירה אחת בבניין החדש', 'דירות בבניין החדש'));
+  if ((m = t.match(/כמות חנויות:\s*(\d+)/))) L.push(one(m[1], 'חנות אחת', 'חנויות'));
+  if ((m = t.match(/כמות מקומות חניה:\s*(\d+)/))) L.push(one(m[1], 'מקום חניה אחד', 'מקומות חניה'));
+  if ((m = t.match(/כמות קומות לתוספת:\s*([\d.]+)/))) { const n = +m[1]; L.push(`יתווספו ${String(n).replace(/\.0+$/, '')} קומות${n % 1 ? `<small>${n % 1 === .5 ? 'חצי קומה' : 'קומה לא שלמה'} היא קומת גג קטנה יותר</small>` : ''}`); }
   if ((m = t.match(/כמות יח"ד לתוספת:\s*(\d+)/))) L.push(`${m[1]} דירות חדשות`);
   if ((m = t.match(/מספר יח"ד מורחבות:\s*(\d+)/))) L.push(`${m[1]} דירות קיימות יורחבו`);
   if ((m = t.match(/קומה בה מתבצעת התוספת:\s*((?:קרקע|גג|מרתף|\d+)(?:\s*,\s*(?:קרקע|גג|מרתף|\d+))*)/))) L.push(`באילו קומות: ${m[1].replace(/\s*,\s*/g, ', ')}`);
@@ -200,11 +207,12 @@ function detailsHtml(w) {
   secs.forEach((s, k) => {
     let body = t.slice(s.index + s[0].length, k + 1 < secs.length ? secs[k + 1].index : t.length);
     let items = body.split(/\s*,\s*/).map(x => x.replace(/^אחר:\s*/, '').replace(/[.,\s]+$/, '').trim())
-      .filter(x => x && !/כמות|מספר/.test(x));
+      .filter(x => x && !/כמות|מספר|גדר בגבולות|\(מטר\)/.test(x));
     if (cut && k === secs.length - 1) items = items.slice(0, -1);   // the city's text is cut here: drop the half-word
     if (items.length) L.push(`${SEC[s[1]]}: ${esc(items.join(', '))}`);
   });
-  if (!L.length) return `<div class="det"><b>מה ביקשו</b><span class="muted">${esc(t)}</span></div>`;
+  if (extra && L.length) L.push(`עוד: ${esc(extra.replace(/[.,\s]+$/, ''))}`);
+  if (!L.length) return `<div class="det"><b>מה ביקשו</b><span class="muted">${esc(all)}</span></div>`;
   return `<div class="det"><b>מה ביקשו</b><ul>${L.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
 }
 // ── the noise card of a project near home (approved wording). Levels: FHWA measurements at 15 m, about −6 dB per doubling of distance
