@@ -1,13 +1,13 @@
 {
- "updated": "2026-12-09T15:06:08.619Z",
+ "updated": "2026-12-11T16:13:30.600Z",
  "sources": {
   "live": {
-   "count": 3665,
+   "count": 3695,
    "prev": 3665,
    "ok": true
   },
   "sites": {
-   "count": 1611,
+   "count": 1583,
    "prev": 1611,
    "ok": true
   },
@@ -21,7 +21,7 @@
   "permits": 1
  },
  "kept": [],
- "rovaPermits": 15,
- "duplicatesMerged": 677,
+ "rovaPermits": 51,
+ "duplicatesMerged": 692,
  "ok": true
 }

@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-09T15:07:48.830Z",
+ "updated": "2026-12-11T16:16:39.774Z",
  "xplanFields": [
   "date_saf",
   "depositing_date",
@@ -52,8 +52,8 @@
   "internet_short_status",
   "pl_objectives"
  ],
- "xplanAll": 449,
- "xplanRenewal": 142,
+ "xplanAll": 450,
+ "xplanRenewal": 143,
  "xplanStations": [
   "אישור",
   "בבדיקה תכנונית",
