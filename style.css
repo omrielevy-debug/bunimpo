@@ -219,3 +219,13 @@ a.btn{text-decoration:none;gap:6px}
 
 /* requests known only from a planning committee protocol */
 .tag.proto{border:1.5px dashed var(--ink)}
+
+/* plain-language blocks */
+ul.addrs{margin:0;padding-inline-start:18px;font-size:13px;line-height:1.5}
+.det{display:flex;flex-direction:column;gap:4px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.55)}
+.det b{font-size:13px}
+.det ul{margin:0;padding-inline-start:18px;font-size:13px;line-height:1.6}
+.det small{display:block;font-size:11px;color:var(--mut)}
+.happy{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:18px 8px}
+.happy svg{width:46px;height:auto}
+.happy b{font-size:20px;font-weight:800;color:var(--ink)}

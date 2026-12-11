@@ -63,7 +63,7 @@ const PAL = {
 let pal = store.get('pal') === 'p3' ? 'p3' : 'p2';
 phone.dataset.pal = pal;
 const C = () => PAL[pal];
-const CAT = { build: 'בבנייה', ren: 'התחדשות בניינית', zone: 'פינוי בינוי', new: 'בנייה חדשה' };
+const CAT = { build: 'בבנייה', ren: 'תמ״א 38', zone: 'פינוי בינוי', new: 'בנייה חדשה' };
 const catColor = k => C()[k === 'new' ? 'neu' : k];
 
 // ───────── map
@@ -144,6 +144,69 @@ async function loadData() {
 
 const STAGES = ['הוגשה בקשה', 'התקבל היתר', 'בבנייה', 'גמר בנייה', 'אכלוס'];
 const stageIdx = p => p.d.occ ? 4 : p.d.done ? 3 : p.d.start ? 2 : p.d.permit ? 1 : 0;
+// ── plain words for what a project is and where it stands (approved wording)
+const SITE_STAGE = { 'פתיחת תיק': 'נפתח תיק לבנייה, העבודות עוד לא התחילו', 'תחילת עבודות': 'העבודות התחילו: הריסה וגידור', 'עבודות עפר וביסוס': 'חופרים ויוצקים יסודות', 'גמר יסודות': 'היסודות מוכנים, בונים את השלד', 'גמר שלד': 'השלד עומד, עבודות גמר בפנים', 'גמר בניה': 'הבנייה הסתיימה', 'פיצול תיק לבניה בשלבים': 'הבנייה מתבצעת בשלבים' };
+const permitOf = f => f.kind === 'permit' ? f.o : f.permit;
+function kindLabel(f) {
+  const p = permitOf(f), tx = `${p?.type || ''} ${p?.what || ''} ${f.o?.type || ''}`;
+  if (f.kind === 'proto') return { tamaNew: 'תמ״א 38 · הריסה ובנייה מחדש', tamaAdd: 'תמ״א 38 · תוספת קומות וחיזוק', new: f.rtype === 'pinui' ? 'פינוי בינוי' : 'בנייה חדשה (לא התחדשות עירונית)' }[f.o.kind] || 'בקשה להיתר';
+  if (f.kind === 'plan') return 'פינוי בינוי';
+  if (f.rtype === 'tama') return p?.tamaNew || /בני[י]?ה חדשה/.test(tx) ? 'תמ״א 38 · הריסה ובנייה מחדש' : p?.tamaAdd || /תוספ/.test(tx) ? 'תמ״א 38 · תוספת קומות וחיזוק' : 'תמ״א 38';
+  if (f.rtype === 'rova') return 'תוספת קומות וחיזוק';
+  if (f.rtype === 'pinui') return 'פינוי בינוי';
+  return 'בנייה חדשה (לא התחדשות עירונית)';
+}
+function requestWhat(f) {
+  const k = kindLabel(f);
+  if (/הריסה ובנייה/.test(k)) return 'להרוס את הבניין ולבנות במקומו בניין חדש (תמ״א 38)';
+  if (/תמ״א 38 · תוספת/.test(k)) return 'להוסיף קומות ולחזק את הבניין (תמ״א 38)';
+  if (f.rtype === 'rova') return 'להוסיף קומות ולחזק את הבניין (לפי תכנית העירייה שמחליפה את תמ״א 38)';
+  if (f.rtype === 'pinui') return 'להרוס ולבנות מחדש במסגרת פינוי בינוי';
+  return 'לבנות בניין חדש';
+}
+// short (for lists) and full (for the card) stage text
+function stageTexts(f) {
+  if (f.kind === 'site') { const s = f.o.stage, done = s === 'גמר בניה';
+    return { short: done ? 'הבנייה הסתיימה' : s === 'פתיחת תיק' ? 'נפתח תיק לבנייה' : 'בבנייה', long: SITE_STAGE[s] ? (done ? SITE_STAGE[s] : `בבנייה: ${SITE_STAGE[s]}`) : 'יש כאן אתר בנייה פעיל' }; }
+  if (f.kind === 'proto') return { short: 'נדון בוועדה', long: `הבקשה להיתר נדונה בוועדת התכנון${f.o.decision ? `: ${f.o.decision}` : ''}` };
+  if (f.kind === 'permit') { const i = stageIdx(f.o);
+    return [{ short: 'הוגשה בקשה להיתר', long: `הוגשה בקשה להיתר: ${requestWhat(f)}` }, { short: 'התקבל היתר', long: 'התקבל היתר, הבנייה עוד לא התחילה' }, { short: 'בבנייה', long: 'בבנייה' }, { short: 'הבנייה הסתיימה', long: 'הבנייה הסתיימה' }, { short: 'אוכלס', long: 'הבניין אוכלס' }][i] || { short: f.stage, long: f.stage }; }
+  return { short: f.stage, long: f.stage };
+}
+// addresses: one building with entrances from several streets, or one request for several buildings
+const cleanAddr = a => String(a).replace(/^רחוב\s+/, '').replace(/\s*מס['׳]\s*/, ' ').trim();
+function addrHtml(f) {
+  const parts = String(f.addr || '').split(/\s*,\s*/).map(cleanAddr).filter(Boolean), nb = permitOf(f)?.nb || f.o?.nb || 1;
+  if (parts.length < 2) return `<span class="sub">${esc(parts[0] || '')}</span>`;
+  return `<span class="sub">${nb > 1 ? 'בקשה אחת לכמה בניינים יחד:' : 'לבניין יש כניסה מכמה רחובות, וזו אותה בנייה.'}</span><ul class="addrs">${parts.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`;
+}
+// "פירוט המבוקש" (what the request asks for) as a tidy list in plain words; the city's own wording if it cannot be read
+function detailsHtml(w) {
+  if (!w) return '';
+  const t = String(w).replace(/\s+/g, ' '), L = [];
+  let m;
+  // demolition and new building: how many floors come down, then what is planned on each level
+  if ((m = t.match(/מספר קומות להריסה[^:]*:\s*(\d+)/))) L.push(`ייהרסו ${m[1]} קומות קיימות`);
+  if ((m = t.match(/כמות קומות מגורים:\s*(\d+)/))) L.push(`בבניין החדש: ${m[1]} קומות מגורים`);
+  if ((m = t.match(/כמות חנויות:\s*(\d+)/))) L.push(`${m[1]} חנויות`);
+  if ((m = t.match(/כמות קומות לתוספת:\s*([\d.]+)/))) { const n = +m[1]; L.push(`יתווספו ${String(n).replace(/\.0+$/, '')} קומות${n % 1 ? '<small>חצי קומה היא קומת גג קטנה יותר</small>' : ''}`); }
+  if ((m = t.match(/כמות יח"ד לתוספת:\s*(\d+)/))) L.push(`${m[1]} דירות חדשות`);
+  if ((m = t.match(/מספר יח"ד מורחבות:\s*(\d+)/))) L.push(`${m[1]} דירות קיימות יורחבו`);
+  if ((m = t.match(/קומה בה מתבצעת התוספת:\s*((?:קרקע|גג|מרתף|\d+)(?:\s*,\s*(?:קרקע|גג|מרתף|\d+))*)/))) L.push(`באילו קומות: ${m[1].replace(/\s*,\s*/g, ', ')}`);
+  const head = t.split(/(?:פירוט המבוקש )?(?:במרתפים|בקומת הקרקע|בקומות|על הגג|בחצר):/)[0];
+  if (!/להריסה/.test(t) && (m = head.match(/אחר:\s*(.+?)(?=\s+הרחבת דיור|\s+קומה בה|$)/))) L.push(`עוד: ${esc(m[1].replace(/[.,\s]+$/, ''))}`);
+  const cut = t.length >= 178, SEC = { 'במרתפים': 'במרתף', 'בקומת הקרקע': 'בקומת הקרקע', 'בקומות': 'בקומות', 'על הגג': 'על הגג', 'בחצר': 'בחצר' };
+  const secs = [...t.matchAll(/(?:פירוט המבוקש )?(במרתפים|בקומת הקרקע|בקומות|על הגג|בחצר):\s*/g)];
+  secs.forEach((s, k) => {
+    let body = t.slice(s.index + s[0].length, k + 1 < secs.length ? secs[k + 1].index : t.length);
+    let items = body.split(/\s*,\s*/).map(x => x.replace(/^אחר:\s*/, '').replace(/[.,\s]+$/, '').trim())
+      .filter(x => x && !/כמות|מספר/.test(x));
+    if (cut && k === secs.length - 1) items = items.slice(0, -1);   // the city's text is cut here: drop the half-word
+    if (items.length) L.push(`${SEC[s[1]]}: ${esc(items.join(', '))}`);
+  });
+  if (!L.length) return `<div class="det"><b>מה ביקשו</b><span class="muted">${esc(t)}</span></div>`;
+  return `<div class="det"><b>מה ביקשו</b><ul>${L.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
+}
 // what kind of project: TAMA 38, the city's plan that replaces it in the centre ("rova"), pinui binui, or a regular new building.
 // A new building inside a pinui binui plan is pinui binui even though its permit is a regular one.
 let pinuiAreas = null;
@@ -184,6 +247,7 @@ function buildFeats() {
     const a = pl.properties; if (!a.pinui || !a.c) continue;
     f.push({ id: 't' + a.id, cat: 'zone', c: a.c, kind: 'plan', o: a, stage: a.status || 'תכנית', addr: a.name });
   }
+  for (const x of f) { const s = stageTexts(x); x.kindTxt = kindLabel(x); x.stage = s.short; x.stageLong = s.long; }
   D.feats = f;
   const fc = { type: 'FeatureCollection', features: f.map((x, i) => ({ type: 'Feature', id: i, geometry: { type: 'Point', coordinates: x.c }, properties: { i, cat: x.cat } })) };
   const go = () => { map.getSource('proj').setData(fc); map.getSource('plans').setData(D.plans); renderTags(true); };
@@ -623,7 +687,7 @@ function parkingZone() {
 function shareText() {
   const m = homeMatch, p = m && (m.kind === 'permit' ? m.o : m.permit), e = m && estimate(m);
   let t = `${home.label}: `;
-  t += m ? (m.kind === 'site' && !p ? 'יש כאן אתר בנייה פעיל' : `התחדשות בניינית (תמ״א 38) · ${m.stage}`) : 'לא נמצאה בקשה לתמ״א 38 בנתוני העירייה';
+  t += m ? `${m.kindTxt} · ${m.stageLong}` : 'פה גרים בכיף: לא נמצאה בקשה לבנייה בבניין בנתוני העירייה';
   if (e && !e.note && !e.done) t += `. צפי לאכלוס: ${e.lo === e.hi ? e.lo : `${e.lo}–${e.hi}`} (הערכה)`;
   if (homePlan) t += `. בתחום תכנית פינוי בינוי`;
   return `${t}\n${shareUrl()}`;
@@ -666,7 +730,7 @@ async function shareImage() {
     text(home.label, '800 58px Heebo', c.ink, 70, 2);
     head('הבניין', c.build);
     if (m) {
-      text(m.kind === 'site' && !p ? 'יש כאן אתר בנייה פעיל' : `התחדשות בניינית (תמ״א 38) · ${m.stage}`, '700 36px Heebo', c.ink, 48, 2);
+      text(`${m.kindTxt} · ${m.stageLong}`, '700 36px Heebo', c.ink, 48, 3);
       text(`צפי לאכלוס: ${estTxt(e)}${e && !e.done && !e.note ? ' (הערכה)' : ''}`, '400 32px Heebo', c.ink, 46, 2);
     } else text('לא נמצאה בקשה לתמ״א 38 או בנייה פעילה בנתוני העירייה', '400 32px Heebo', c.ink, 46, 2);
     text(homePlan ? `בתחום תכנית פינוי בינוי: ${homePlan.status || homePlan.name || ''}` : 'פינוי בינוי: לא נמצאה תכנית', '400 32px Heebo', c.ink, 46, 2);
@@ -674,7 +738,7 @@ async function shareImage() {
     if (list.length) {
       text(`${list.length} פרויקטים ברדיוס 300 מ׳`, '700 36px Heebo', c.ink, 48, 1);
       const [f, d] = list[0];
-      text(`הקרוב: ${CAT[f.cat]} · ${f.stage} · ${fmtM(d)}`, '400 32px Heebo', c.ink, 46, 2);
+      text(`הקרוב: ${f.kindTxt} · ${f.stage} · ${fmtM(d)}`, '400 32px Heebo', c.ink, 46, 2);
     } else text('אין פרויקטים רשומים ברדיוס 300 מ׳', '400 32px Heebo', c.ink, 46, 1);
     head('דיירים', c.zone);
     text('עוד אין תגובות דיירים לבניין הזה', '400 32px Heebo', c.ink, 46, 1);
@@ -761,19 +825,22 @@ const R_ = {
     const m = homeMatch, c = C();
     let body = `<span class="sub">${esc(home.label)}${m?.o?.file ? ` · תיק בניין ${esc(m.o.file)}` : ''}</span>`;
     if (m?.kind === 'proto') {
-      const r = m.o, what = { tamaNew: 'הריסה ובנייה מחדש לפי תמ״א 38', tamaAdd: 'תוספת קומות וחיזוק לפי תמ״א 38', new: 'בניין חדש' }[r.kind] || 'בקשה להיתר';
-      body += `<span class="type" style="font-size:13px;font-weight:700">${esc(what)} · ${esc(m.stage)}</span>`;
+      const r = m.o;
+      body += `<span class="type" style="font-size:13px;font-weight:700">${esc(m.kindTxt)}</span><span>${esc(m.stageLong)}</span>`;
       body += `<span class="muted src">לפי פרוטוקול ${esc(r.body)}${r.date ? ` מ־${new Date(r.date).toLocaleDateString('he-IL')}` : ''}. הבקשה עוד לא מופיעה במפת ההיתרים של העירייה.</span><a class="lnk" href="${esc(r.doc)}" target="_blank" rel="noopener">לפרוטוקול ↗</a>`;
     } else if (m) {
       const p = m.kind === 'permit' ? m.o : m.permit;
-      const kindTxt = { tama: 'תמ״א 38', rova: 'תוספת קומות וחיזוק (לפי תכנית העירייה שמחליפה את תמ״א 38)', pinui: 'פינוי בינוי', new: 'בנייה חדשה' }[m.rtype] || 'בנייה';
-      body += `<span class="type" style="font-size:13px;font-weight:700">${m.kind === 'site' && !p ? `יש כאן אתר בנייה פעיל · ${kindTxt}` : `${kindTxt} · ${esc(m.stage)}`}</span>`;
+      body += `<span class="type" style="font-size:13px;font-weight:700">${esc(m.kindTxt)}</span>${m.rtype === 'rova' ? '<span class="muted">לפי תכנית העירייה שמחליפה את תמ״א 38</span>' : ''}<span>${esc(m.stageLong)}</span>`;
+      if (String(m.addr || '').includes(',')) body += addrHtml(m);
       if (p) body += tracker(stageIdx(p));
       const e = estimate(m);
       body += `<div class="est"><b class="type">צפי לאכלוס: ${esc(estTxt(e))}</b> ${e && !e.done && !e.note ? '<em>הערכה</em>' : ''}${e?.hist ? `<div class="sub" style="margin-top:2px;font-size:12px">${esc(e.hist)}</div>` : ''}</div>`;
-      if (m.o.what || p?.what) body += `<span class="muted">${esc(p?.what || m.o.what)}</span>`;
+      body += detailsHtml(p?.what || m.o.what);
     } else {
-      body += `<div class="empty">לא נמצאה בקשה לתמ״א 38 או בנייה פעילה בכתובת הזאת בנתוני העירייה.</div>`;
+      // nothing requested here: just a happy home (signature stage and sharing stay below)
+      body += `<div class="happy">${homeSvg(c.build, .5)}<b>פה גרים בכיף</b><span class="muted">לא נמצאה בקשה לבנייה בבניין הזה בנתוני העירייה ובפרוטוקולים של ועדת התכנון.</span></div>`;
+      body += sigHtml() + shareBtn();
+      return body;
     }
     if (m?.kind !== 'proto') body += srcLine(m && (m.kind === 'permit' ? m.o : m.permit));
     body += sigHtml();
@@ -786,13 +853,13 @@ const R_ = {
     const c = C(), h = [home.lng, home.lat];
     const list = D.feats.filter(f => f !== homeMatch).map(f => [f, dist(h, f.c)]).filter(x => x[1] <= 300).sort((a, b) => a[1] - b[1]);
     const nb = list.find(x => x[0].cat === 'build');
-    let head = !nb ? 'אין בנייה פעילה ברדיוס 300 מ׳ מהבניין.' : nb[1] <= 50 ? 'יש פרויקט בבנייה צמוד לבניין. כנראה תשמעו רעשים בשעות העבודה.' : nb[1] <= 150 ? 'יש בנייה קרובה. ייתכנו רעשים בשעות העבודה.' : 'יש בנייה בסביבה, אבל לא צמוד לבניין.';
+    let head = !nb ? 'אין בנייה פעילה ברדיוס 300 מ׳ מהבניין.' : nb[1] <= 50 ? 'יש פרויקט בבנייה צמוד לבניין. בשעות העבודה יהיה רעש.' : nb[1] <= 150 ? 'יש בנייה קרובה. ייתכנו רעשים בשעות העבודה.' : 'יש בנייה בסביבה, אבל לא צמוד לבניין.';
     if (list.some(x => x[0].kind === 'site' && x[1] <= 150 && x[0].o.night && !/לא/.test(x[0].o.night))) head += ' באחד האתרים הקרובים אושרו עבודות לילה.';
     let body = `<span class="type" style="font-size:14px;font-weight:700">${esc(head)}</span>`;
-    body += list.slice(0, 8).map(([f, d]) => `<div class="row" data-f="${esc(f.id)}" style="cursor:pointer"><div class="l"><span>${sw(catColor(f.cat), `${CAT[f.cat]} · ${f.stage}`)}</span><b>${fmtM(d)} · ${nearWord(d)}</b></div><div class="muted" style="margin-top:3px">${esc(f.addr || '')}${f.addr ? ' · ' : ''}צפי לאכלוס: ${esc(estTxt(estimate(f)))}${estimate(f)?.lo ? ' (הערכה)' : ''}</div></div>`).join('');
+    body += list.slice(0, 8).map(([f, d]) => `<div class="row" data-f="${esc(f.id)}" style="cursor:pointer"><div class="l"><span>${sw(catColor(f.cat), `${f.kindTxt} · ${f.stage}`)}</span><b>${fmtM(d)} · ${nearWord(d)}</b></div><div class="muted" style="margin-top:3px">${esc(String(f.addr || '').split(/\s*,\s*/).map(cleanAddr).join(', '))}${f.addr ? ' · ' : ''}צפי לאכלוס: ${esc(estTxt(estimate(f)))}${estimate(f)?.lo ? ' (הערכה)' : ''}</div></div>`).join('');
     if (!list.length) body += `<div class="empty">אין פרויקטים רשומים ברדיוס 300 מ׳.</div>`;
     body += srcLine(null);
-    return body + `<div class="legend">${sw(c.ren, 'התחדשות בניינית')}${sw(c.build, 'בבנייה')}${sw(c.zone, 'פינוי בינוי')}<span>טבעות: 50 · 150 · 300 מ׳</span></div>`;
+    return body + `<div class="legend">${sw(c.ren, 'תמ״א 38')}${sw(c.neu, 'בנייה חדשה')}${sw(c.build, 'בבנייה')}${sw(c.zone, 'פינוי בינוי')}<span>טבעות: 50 · 150 · 300 מ׳</span></div>`;
   },
   places() {
     const P = placesCache || findPlaces() || {}, rows = [];
@@ -843,7 +910,7 @@ function drawSun() {
 }
 
 const deckOpen = () => !$('#deck').hidden;
-const tabName = x => x.kind === 'card' ? CARDS.find(c => c.k === x.k).t : x.x.place ? x.x.place.nm : x.x.f ? (x.x.d != null ? `${CAT[x.x.f.cat]} · ${fmtM(x.x.d)}` : CAT[x.x.f.cat]) : 'מידע';
+const tabName = x => x.kind === 'card' ? CARDS.find(c => c.k === x.k).t : x.x.place ? x.x.place.nm : x.x.f ? (x.x.d != null ? `${x.x.f.kindTxt} · ${fmtM(x.x.d)}` : x.x.f.kindTxt) : 'מידע';
 const tabLead = x => x.x.place ? ic(x.x.place.k, 'currentColor', 18, 1.8) : x.x.f ? `<i class="cdot" style="background:${catColor(x.x.f.cat)}"></i>` : ic('pin', 'currentColor', 18, 1.8);
 // ── icon tray: the six cards, plus a temporary icon for a project or place; the open card is joined to its icon
 // first visit only: the tray icons pulse in a slow wave and a bubble says what they are for, until an icon is tapped
@@ -1069,19 +1136,19 @@ function extraHtml(x) {
   if (f.kind === 'proto') {
     const r = f.o, when = r.date ? new Date(r.date).toLocaleDateString('he-IL') : '';
     const what = { tamaNew: 'הריסה ובנייה מחדש לפי תמ״א 38', tamaAdd: 'תוספת קומות וחיזוק לפי תמ״א 38', new: 'בניין חדש' }[r.kind] || 'בקשה להיתר';
-    return `<div><span class="badge proto" style="background:${c}">${esc(CAT[f.cat])}</span></div>
-      <span class="t type">${esc(what)}${d != null ? ` · ${fmtM(d)} מהבית` : ''}</span>
-      <span class="sub">${esc(f.addr || '')}</span>
+    return `<div><span class="badge proto" style="background:${c}">${esc(f.kindTxt)}</span></div>
+      <span class="t type">${esc(f.stageLong)}${d != null ? ` · ${fmtM(d)} מהבית` : ''}</span>
+      ${addrHtml(f)}
       ${r.decision ? `<span class="sub">החלטת ${esc(r.body)}: ${esc(r.decision)}</span>` : ''}
       <span class="muted src">לפי פרוטוקול ${esc(r.body)}${when ? ` מ־${when}` : ''}. הבקשה עוד לא מופיעה במפת ההיתרים של העירייה.</span>
       <a class="lnk" href="${esc(r.doc)}" target="_blank" rel="noopener">לפרוטוקול ↗</a>
       <div class="btns"><button class="btn" id="tJump">לבניין הזה</button></div>`;
   }
-  let h = `<div><span class="badge" style="background:${c}">${esc(CAT[f.cat])}</span></div>
-    <span class="t type">${esc(f.stage)}${d != null ? ` · ${fmtM(d)} מהבית` : ''}</span>
-    <span class="sub">${esc(f.addr || '')}</span>`;
-  if (f.cat === 'build' && d != null) h += `<span class="sub">${d <= 150 ? 'קרוב לבית. בשעות העבודה כנראה ישמעו רעשים.' : 'לא צמוד לבית. רעש, אם בכלל, יהיה חלש.'}</span>`;
-  else if (f.cat !== 'build') h += `<span class="sub">עוד אין עבודות. כשהבנייה תתחיל, כנראה ישמעו רעשים.</span>`;
+  let h = `<div><span class="badge" style="background:${c}">${esc(f.kindTxt)}</span></div>
+    <span class="t type">${esc(f.stageLong)}${d != null ? ` · ${fmtM(d)} מהבית` : ''}</span>
+    ${addrHtml(f)}`;
+  if (f.cat === 'build' && d != null) h += `<span class="sub">${d <= 150 ? 'קרוב לבית. בשעות העבודה יהיה רעש.' : 'לא צמוד לבית. רעש, אם בכלל, יהיה חלש.'}</span>`;
+  else if (f.cat !== 'build') h += `<span class="sub">עוד אין עבודות. כשהבנייה תתחיל, יהיה רעש בשעות העבודה.</span>`;
   h += `<span class="muted">צפי לאכלוס: ${esc(estTxt(e))}${e?.lo ? ' · הערכה' : ''}</span>`;
   h += srcLine(f.kind === 'permit' ? f.o : f.permit);
   if (x.expanded) {
@@ -1089,7 +1156,7 @@ function extraHtml(x) {
     if (p) h += tracker(stageIdx(p)) + ['open', 'permit', 'start', 'done', 'occ'].filter(k => p.d[k]).map(k => row({ open: 'הגשת בקשה', permit: 'היתר', start: 'התחלת בנייה', done: 'גמר', occ: 'אכלוס' }[k], new Date(p.d[k]).toLocaleDateString('he-IL'))).join('');
     if (f.kind === 'site' && f.o.start) h += row('אישור עבודות', new Date(f.o.start).toLocaleDateString('he-IL'));
     if (f.kind === 'plan') h += row('תכנית', esc(f.o.no || ''), esc(f.o.name || '')) + (f.o.detail ? row('סטטוס', esc(f.o.detail)) : '');
-    const w = p?.what || f.o.what; if (w) h += `<span class="muted">${esc(w)}</span>`;
+    h += detailsHtml(p?.what || f.o.what);
     if (e?.hist) h += `<span class="muted">${esc(e.hist)}</span>`;
     h += links(f);
   }
