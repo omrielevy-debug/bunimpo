@@ -195,7 +195,7 @@ function detailsHtml(w) {
   if ((m = t.match(/קומה בה מתבצעת התוספת:\s*((?:קרקע|גג|מרתף|\d+)(?:\s*,\s*(?:קרקע|גג|מרתף|\d+))*)/))) L.push(`באילו קומות: ${m[1].replace(/\s*,\s*/g, ', ')}`);
   const head = t.split(/(?:פירוט המבוקש )?(?:במרתפים|בקומת הקרקע|בקומות|על הגג|בחצר):/)[0];
   if (!/להריסה/.test(t) && (m = head.match(/אחר:\s*(.+?)(?=\s+הרחבת דיור|\s+קומה בה|$)/))) L.push(`עוד: ${esc(m[1].replace(/[.,\s]+$/, ''))}`);
-  const cut = t.length >= 178, SEC = { 'במרתפים': 'במרתף', 'בקומת הקרקע': 'בקומת הקרקע', 'בקומות': 'בקומות', 'על הגג': 'על הגג', 'בחצר': 'בחצר' };
+  const cut = t.length >= 1495, SEC = { 'במרתפים': 'במרתף', 'בקומת הקרקע': 'בקומת הקרקע', 'בקומות': 'בקומות', 'על הגג': 'על הגג', 'בחצר': 'בחצר' };
   const secs = [...t.matchAll(/(?:פירוט המבוקש )?(במרתפים|בקומת הקרקע|בקומות|על הגג|בחצר):\s*/g)];
   secs.forEach((s, k) => {
     let body = t.slice(s.index + s[0].length, k + 1 < secs.length ? secs[k + 1].index : t.length);
@@ -206,6 +206,38 @@ function detailsHtml(w) {
   });
   if (!L.length) return `<div class="det"><b>מה ביקשו</b><span class="muted">${esc(t)}</span></div>`;
   return `<div class="det"><b>מה ביקשו</b><ul>${L.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
+}
+// ── the noise card of a project near home (approved wording). Levels: FHWA measurements at 15 m, about −6 dB per doubling of distance
+const NOISE = {
+  demo: { what: ['פטיש הריסה על מחפר', 'מחפר', 'משאיות'], peak: 90 },
+  found: { what: ['מקדחה לכלונסאות (עמודי בטון שיוצקים עמוק באדמה כדי שהבניין יעמוד יציב)', 'מחפר', 'משאיות עפר', 'משאבת בטון'], peak: 84 },
+  frame: { what: ['עגורן', 'משאבת בטון', 'מערבל בטון', 'מסור בטון, לפעמים'], peak: 90 },
+  finish: { what: ['כלי עבודה ומסורים', 'גנרטור'], peak: 85, note: 'העבודות בפנים, אז מבחוץ שומעים פחות.' },
+  any: { what: ['מחפר', 'משאיות', 'עגורן', 'משאבת בטון'], peak: 81, note: 'השלב המדויק של העבודות לא ידוע.' }
+};
+const SITE_NOISE = { 'תחילת עבודות': 'demo', 'עבודות עפר וביסוס': 'found', 'גמר יסודות': 'frame', 'גמר שלד': 'finish' };
+function noiseKey(f) {
+  if (f.kind === 'site') return f.o.stage === 'גמר בניה' ? 'done' : f.o.stage === 'פתיחת תיק' ? 'none' : SITE_NOISE[f.o.stage] || 'any';
+  if (f.kind === 'permit') { const i = stageIdx(f.o); return i >= 3 ? 'done' : i === 2 ? 'any' : 'none'; }
+  return 'none';
+}
+function noiseHtml(f, d) {
+  const k = noiseKey(f);
+  if (k === 'done') return '';
+  if (k === 'none') return `<span class="sub">עוד אין עבודות, אז עוד אין רעש.</span>`;
+  const n = NOISE[k];
+  let h = `<div class="noise"><b class="nh">רעש מהבנייה הזאת</b>`;
+  if (f.kind === 'site' && SITE_STAGE[f.o.stage]) h += `<span>עכשיו: ${esc(SITE_STAGE[f.o.stage].replace(/^העבודות התחילו: /, ''))}</span>`;
+  h += `<b>מה שומעים בשלב הזה</b><ul>${n.what.map(w => `<li>${esc(w)}</li>`).join('')}</ul>${n.note ? `<span class="muted">${n.note}</span>` : ''}`;
+  if (d != null) {
+    const db = Math.round((n.peak - 20 * Math.log10(Math.max(d, 15) / 15)) / 5) * 5;
+    const like = db < 57 ? 'שקט יותר משיחה רגילה' : db > 93 ? 'חזק יותר מאופנוע שעובר לידך' : { 60: 'כמו שיחה רגילה', 70: 'כמו שואב אבק בחדר', 80: 'כמו כביש סואן', 90: 'כמו אופנוע שעובר לידך' }[Math.round(db / 10) * 10];
+    h += `<b>כמה חזק זה אצלכם (${fmtM(d)} מהבית)</b><span>בערך ${db} דציבל ברגעים הרועשים, ${like}.</span><span class="muted">החישוב מבוסס על מדידות של ציוד בנייה ממרחק 15 מ׳, בלי בניינים באמצע. בניינים שחוסמים את הדרך מורידים את הרעש.</span>`;
+  }
+  h += `<b>מה החוק מתיר</b><ul><li>ראשון עד חמישי: 07:00–19:00</li><li>ערב שבת וערב חג: עד 17:00</li><li>שבת וחג: אסור להפעיל ציוד בנייה</li></ul><span class="muted">עבודה בלילה מותרת רק בעבודה דחופה או באישור מיוחד, וגם אז צריך להקטין את הרעש.</span>`;
+  if (f.kind === 'site' && f.o.night && !/לא/.test(f.o.night)) h += `<span class="sub">באתר הזה אושרו עבודות לילה.</span>`;
+  h += `<b>איך מתלוננים</b><ul><li>ביום: מוקד העירייה <a href="tel:106">106</a></li><li>בלילה, בשבת ובחג: משטרה <a href="tel:100">100</a></li><li>אם זה לא נפתר: פנייה למשרד להגנת הסביבה, עם פירוט התלונות הקודמות</li></ul></div>`;
+  return h;
 }
 // what kind of project: TAMA 38, the city's plan that replaces it in the centre ("rova"), pinui binui, or a regular new building.
 // A new building inside a pinui binui plan is pinui binui even though its permit is a regular one.
@@ -1147,8 +1179,7 @@ function extraHtml(x) {
   let h = `<div><span class="badge" style="background:${c}">${esc(f.kindTxt)}</span></div>
     <span class="t type">${esc(f.stageLong)}${d != null ? ` · ${fmtM(d)} מהבית` : ''}</span>
     ${addrHtml(f)}`;
-  if (f.cat === 'build' && d != null) h += `<span class="sub">${d <= 150 ? 'קרוב לבית. בשעות העבודה יהיה רעש.' : 'לא צמוד לבית. רעש, אם בכלל, יהיה חלש.'}</span>`;
-  else if (f.cat !== 'build') h += `<span class="sub">עוד אין עבודות. כשהבנייה תתחיל, יהיה רעש בשעות העבודה.</span>`;
+  h += noiseHtml(f, d);
   h += `<span class="muted">צפי לאכלוס: ${esc(estTxt(e))}${e?.lo ? ' · הערכה' : ''}</span>`;
   h += srcLine(f.kind === 'permit' ? f.o : f.permit);
   if (x.expanded) {

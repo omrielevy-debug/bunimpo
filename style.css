@@ -229,3 +229,9 @@ ul.addrs{margin:0;padding-inline-start:18px;font-size:13px;line-height:1.5}
 .happy{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:18px 8px}
 .happy svg{width:46px;height:auto}
 .happy b{font-size:20px;font-weight:800;color:var(--ink)}
+
+.noise{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.55);font-size:13px}
+.noise .nh{font-size:15px}
+.noise b{margin-top:6px}
+.noise ul{margin:0;padding-inline-start:18px;line-height:1.6}
+.noise a{color:inherit;font-weight:700}

@@ -91,7 +91,7 @@ for (const f of P) {
     id: a.oid_permit, c, addr: txt(a.addresses, 120), req: a.request_num ?? null,
     tama: yes(a.sw_tama_38) || yes(a.sw_tama_38_chadash) || yes(a.sw_tama_38_tosefet),
     tamaNew: yes(a.sw_tama_38_chadash), tamaAdd: yes(a.sw_tama_38_tosefet),
-    type: txt(a.sug_bakasha, 60), what: txt(a.tochen_bakasha), stage: txt(a.request_stage, 60), last: txt(a.building_stage, 60),
+    type: txt(a.sug_bakasha, 60), what: txt(a.tochen_bakasha, 1500), stage: txt(a.request_stage, 60), last: txt(a.building_stage, 60),
     units: a.yechidot_diyur ?? null, file: a.ms_tik_binyan ?? null, sim: txt(a.url_hadmaya, 300),
     d: { open: day(a.open_request), permit: day(a.permission_date), start: day(a.tr_hathalat_bniya), done: day(a.finished), occ: day(a.occupation), exp: day(a.expiry_date) }
   });
@@ -101,7 +101,7 @@ for (const f of P) {
 const S = await layer(499, ['oid_site', 'status_pikuach', 'matzav_bniya', 'tr_tchilat_avoda', 'shimush', 'sug_bakasha', 'tochen_bakasha', 'ktovet', 'ms_tik_binyan', 'ishurei_laila', 'url_archion_tik'], 'oid_site');
 const sites = S.map(f => { const a = f.properties || {}; return {
   id: a.oid_site, c: centroid(f.geometry), addr: txt(a.ktovet, 120), status: txt(a.status_pikuach, 60), stage: txt(a.matzav_bniya, 60),
-  start: day(a.tr_tchilat_avoda), use: txt(a.shimush, 60), type: txt(a.sug_bakasha, 60), what: txt(a.tochen_bakasha), file: a.ms_tik_binyan ?? null,
+  start: day(a.tr_tchilat_avoda), use: txt(a.shimush, 60), type: txt(a.sug_bakasha, 60), what: txt(a.tochen_bakasha, 1500), file: a.ms_tik_binyan ?? null,
   night: txt(a.ishurei_laila, 60), archive: txt(a.url_archion_tik, 300) }; }).filter(s => inTA(s.c) || ((health.dropped.sites = (health.dropped.sites || 0) + 1), false));
 
 // 3) Parking zones (544).
