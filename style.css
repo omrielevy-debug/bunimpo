@@ -1,6 +1,5 @@
-/* Palette 2 (default) and 3 — same tokens the mockups use */
-#phone[data-pal=p2]{--land:#E2DDD3;--ink:#24202A;--mut:#6B6470;--sub:#4A4450;--acc:#9B2C6E;--accR:155,44,110;--zone:#5E1A44;--ren:#D48FB8;--neu:#B4ADA3;--inkR:36,32,42;--shR:40,25,40}
-#phone[data-pal=p3]{--land:#D9DCDF;--ink:#161A22;--mut:#646A73;--sub:#454B55;--acc:#2348C8;--accR:35,72,200;--zone:#14286E;--ren:#8EA6F0;--neu:#A9AFB6;--inkR:22,26,34;--shR:20,30,50}
+/* one palette: turquoise for the system, project colours by kind */
+#phone{--land:#E3E6E2;--ink:#16211F;--mut:#5E6A66;--sub:#3F4B48;--acc:#0E6E73;--accR:14,110,115;--zone:#0A4D51;--ren:#7FB8BB;--neu:#A2A8A3;--inkR:22,33,31;--shR:15,35,35;--tama:#E0A800;--tamaD:#B88700;--pinui:#C2410C}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:#2b2a2e;font-family:Heebo,system-ui,sans-serif;overscroll-behavior:none}
@@ -235,3 +234,6 @@ ul.addrs{margin:0;padding-inline-start:18px;font-size:13px;line-height:1.5}
 .noise b{margin-top:6px}
 .noise ul{margin:0;padding-inline-start:18px;line-height:1.6}
 .noise a{color:inherit;font-weight:700}
+
+.poi{z-index:5}
+.badge{color:#fff}

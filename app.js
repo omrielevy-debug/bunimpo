@@ -57,14 +57,24 @@ const homeSvg = (c, s = 1) => `<svg width="${44 * s}" height="${56 * s}" viewBox
 
 // ───────── palettes (map + UI)
 const PAL = {
-  p2: { land: '#E2DDD3', road: '#F2EFE9', major: '#F7F4EF', casing: '#D6CFC4', bld: '#D3CCBF', park: '#CBD6C1', water: '#A7BFCB', label: '#8E8794', ink: '#24202A', build: '#9B2C6E', zone: '#5E1A44', ren: '#D48FB8', neu: '#B4ADA3' },
-  p3: { land: '#D9DCDF', road: '#EEF0F2', major: '#F4F6F8', casing: '#C3C8CE', bld: '#C9CDD2', park: '#C3D3C4', water: '#8FB3CC', label: '#7E8590', ink: '#161A22', build: '#2348C8', zone: '#14286E', ren: '#8EA6F0', neu: '#A9AFB6' }
+  t: { land: '#E3E6E2', road: '#F4F6F3', major: '#F9FAF8', casing: '#C9CFC9', bld: '#D0D5CF', park: '#C2D4BE', water: '#93C1C4', label: '#77827E', ink: '#16211F', build: '#0E6E73', zone: '#0A4D51', ren: '#7FB8BB', neu: '#A2A8A3', tama: '#E0A800', tamaD: '#B88700', pinui: '#C2410C' }
 };
-let pal = store.get('pal') === 'p3' ? 'p3' : 'p2';
+// turquoise is the system's own colour; a project is coloured by its kind (TAMA 38 yellow, pinui binui orange-red, new building grey)
+let pal = 't';
 phone.dataset.pal = pal;
 const C = () => PAL[pal];
 const CAT = { build: 'בבנייה', ren: 'תמ״א 38', zone: 'פינוי בינוי', new: 'בנייה חדשה' };
 const catColor = k => C()[k === 'new' ? 'neu' : k];
+const tyOf = f => f.rtype === 'pinui' || f.kind === 'plan' ? 'pinui' : f.rtype === 'new' ? 'neu' : 'tama';
+// how far along: 0 = request submitted (empty ring), 1 = permit (light), 2 = being built (full)
+const lvOf = f => f.kind === 'site' ? (f.o.stage === 'פתיחת תיק' ? 1 : 2) : f.kind === 'permit' ? Math.min(2, stageIdx(f.o)) : 0;
+const fCol = f => C()[f.ty || tyOf(f)];
+const fLine = f => (f.ty || tyOf(f)) === 'tama' ? C().tamaD : fCol(f);
+const rgba = (h, a) => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`;
+const dotCss = f => { const lv = f.lv ?? lvOf(f); return lv === 0 ? `background:#fff;box-shadow:inset 0 0 0 2px ${fLine(f)}` : lv === 1 ? `background:${rgba(fCol(f), .5)};box-shadow:inset 0 0 0 1.5px ${fLine(f)}` : `background:${fCol(f)}`; };
+const badgeCss = f => `background:${fCol(f)};color:${(f.ty || tyOf(f)) === 'tama' ? '#3D2E00' : '#fff'}`;
+// a tint of a colour toward white (for steps from weak to strong)
+const tint = (h, a) => '#' + [1, 3, 5].map(i => Math.round(255 - (255 - parseInt(h.slice(i, i + 2), 16)) * a).toString(16).padStart(2, '0')).join('');
 
 // ───────── map
 maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js', true);
@@ -109,9 +119,7 @@ function paintPal() {
   set('bld', 'fill-extrusion-color', p.bld);
   for (const l of ['street-names', 'hoods']) { set(l, 'text-color', p.label); set(l, 'text-halo-color', p.land); }
   set('cl-halo', 'circle-color', p.build); set('cl', 'circle-color', p.build);
-  set('pt', 'circle-color', ['match', ['get', 'cat'], 'build', p.build, 'zone', p.zone, 'new', p.neu, p.ren]);
-  set('plans-fill', 'fill-color', ['case', ['get', 'pinui'], p.zone, p.ren]); set('plans-line', 'line-color', ['case', ['get', 'pinui'], p.zone, p.ren]);
-  set('rings', 'line-color', ['match', ['get', 'r'], 50, p.build, 150, p.ren, p.neu]);
+  set('plans-fill', 'fill-color', p.pinui); set('plans-line', 'line-color', p.pinui);
   set('sel', 'circle-stroke-color', p.ink); set('homebld', 'fill-extrusion-color', p.build);
   set('lots-fill', 'fill-color', p.land); set('lots-line', 'line-color', p.label); set('lots-txt', 'text-color', p.label); set('lots-txt', 'text-halo-color', p.land);
   document.querySelector('meta[name=theme-color]').content = p.land;
@@ -287,9 +295,9 @@ function buildFeats() {
     const a = pl.properties; if (!a.pinui || !a.c) continue;
     f.push({ id: 't' + a.id, cat: 'zone', c: a.c, kind: 'plan', o: a, stage: a.status || 'תכנית', addr: a.name });
   }
-  for (const x of f) { const s = stageTexts(x); x.kindTxt = kindLabel(x); x.stage = s.short; x.stageLong = s.long; }
+  for (const x of f) { const s = stageTexts(x); x.ty = tyOf(x); x.lv = lvOf(x); x.kindTxt = kindLabel(x); x.stage = s.short; x.stageLong = s.long; }
   D.feats = f;
-  const fc = { type: 'FeatureCollection', features: f.map((x, i) => ({ type: 'Feature', id: i, geometry: { type: 'Point', coordinates: x.c }, properties: { i, cat: x.cat } })) };
+  const fc = { type: 'FeatureCollection', features: f.map((x, i) => ({ type: 'Feature', id: i, geometry: { type: 'Point', coordinates: x.c }, properties: { i, cat: x.cat, ty: x.ty, lv: x.lv } })) };
   const go = () => { map.getSource('proj').setData(fc); map.getSource('plans').setData(D.plans); renderTags(true); };
   ready ? go() : map.once('style.load', go);
 }
@@ -323,15 +331,19 @@ map.once('style.load', () => {
   ready = true;
   const p = C();
   map.addSource('plans', { type: 'geojson', data: D.plans });
-  map.addLayer({ id: 'plans-fill', type: 'fill', source: 'plans', minzoom: 13, filter: ['==', ['get', 'pinui'], true], paint: { 'fill-color': p.zone, 'fill-opacity': .08 } }, 'bld');
-  map.addLayer({ id: 'plans-line', type: 'line', source: 'plans', minzoom: 13, filter: ['==', ['get', 'pinui'], true], paint: { 'line-color': p.zone, 'line-width': 1.5, 'line-dasharray': [2, 2], 'line-opacity': .6 } }, 'bld');
+  map.addLayer({ id: 'plans-fill', type: 'fill', source: 'plans', minzoom: 13, filter: ['==', ['get', 'pinui'], true], paint: { 'fill-color': p.pinui, 'fill-opacity': .07 } }, 'bld');
+  map.addLayer({ id: 'plans-line', type: 'line', source: 'plans', minzoom: 13, filter: ['==', ['get', 'pinui'], true], paint: { 'line-color': p.pinui, 'line-width': 1.5, 'line-dasharray': [2, 2], 'line-opacity': .6 } }, 'bld');
   map.addSource('rings', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-  map.addLayer({ id: 'rings', type: 'line', source: 'rings', paint: { 'line-color': ['match', ['get', 'r'], 50, p.build, 150, p.ren, p.neu], 'line-width': ['match', ['get', 'r'], 50, 3, 150, 2.5, 2], 'line-dasharray': [3, 2] } });
+  map.addLayer({ id: 'rings', type: 'line', source: 'rings', paint: { 'line-color': ['get', 'col'], 'line-width': ['match', ['get', 'r'], 50, 3, 150, 2.5, 2], 'line-dasharray': [3, 2] } });
   map.addSource('proj', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterMaxZoom: 13, clusterRadius: 48 });
   map.addLayer({ id: 'cl-halo', type: 'circle', source: 'proj', filter: ['has', 'point_count'], paint: { 'circle-color': p.build, 'circle-opacity': .18, 'circle-radius': ['step', ['get', 'point_count'], 24, 20, 29, 60, 34] } });
   map.addLayer({ id: 'cl', type: 'circle', source: 'proj', filter: ['has', 'point_count'], paint: { 'circle-color': p.build, 'circle-radius': ['step', ['get', 'point_count'], 16, 20, 20, 60, 24], 'circle-stroke-width': 3, 'circle-stroke-color': '#fff' } });
   map.addLayer({ id: 'cl-n', type: 'symbol', source: 'proj', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
-  map.addLayer({ id: 'pt', type: 'circle', source: 'proj', maxzoom: 16, filter: ['!', ['has', 'point_count']], paint: { 'circle-color': ['match', ['get', 'cat'], 'build', p.build, 'zone', p.zone, 'new', p.neu, p.ren], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 4, 16, 7], 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' } });
+  const ptCol = ['match', ['get', 'ty'], 'pinui', p.pinui, 'neu', p.neu, p.tama], ptLine = ['match', ['get', 'ty'], 'pinui', p.pinui, 'neu', p.neu, p.tamaD];
+  map.addLayer({ id: 'pt', type: 'circle', source: 'proj', maxzoom: 16, filter: ['!', ['has', 'point_count']], paint: {
+    'circle-color': ['case', ['==', ['get', 'lv'], 0], '#ffffff', ptCol], 'circle-opacity': ['case', ['==', ['get', 'lv'], 1], .55, 1],
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 4, 16, 7],
+    'circle-stroke-width': ['case', ['==', ['get', 'lv'], 0], 2.2, 1.8], 'circle-stroke-color': ['case', ['==', ['get', 'lv'], 0], ptLine, '#ffffff'] } });
   // empty lots: buildings that were demolished and not yet rebuilt (the base map may still draw the old building)
   map.addSource('lots', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({ id: 'lots-fill', type: 'fill', source: 'lots', paint: { 'fill-color': p.land, 'fill-opacity': .95 } });
@@ -340,6 +352,10 @@ map.once('style.load', () => {
   map.addSource('homebld', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({ id: 'homebld', type: 'fill-extrusion', source: 'homebld', paint: { 'fill-extrusion-color': p.build, 'fill-extrusion-height': ['+', ['get', 'h'], .6], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-opacity': 1 } });
   for (const l of ['cl-halo', 'cl', 'cl-n', 'pt', 'plans-fill', 'plans-line']) map.setLayoutProperty(l, 'visibility', 'none');
+  map.addSource('anim', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addSource('anim2', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'anim', type: 'fill-extrusion', source: 'anim', paint: { 'fill-extrusion-color': ['get', 'col'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-opacity': 1 } });
+  map.addLayer({ id: 'anim2', type: 'fill-extrusion', source: 'anim2', paint: { 'fill-extrusion-color': ['get', 'col'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-opacity': .55 } });
   map.addSource('sel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({ id: 'sel', type: 'circle', source: 'sel', paint: { 'circle-radius': 13, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 3, 'circle-stroke-color': p.ink } });
   loadData();
@@ -365,11 +381,38 @@ function renderTags(force) {
     const el = document.createElement('div');
     el.className = 'tag' + (id === selId ? ' sel' : '') + (home ? '' : ' dot') + (f.proto ? ' proto' : '');
     el.setAttribute('aria-label', CAT[f.cat]);
-    el.innerHTML = `<i style="background:${catColor(f.cat)}"></i>${home ? esc(fmtM(dist([home.lng, home.lat], f.c))) : ''}`;
+    el.innerHTML = `<i style="${dotCss(f)}"></i>${home ? esc(fmtM(dist([home.lng, home.lat], f.c))) : ''}`;
     el.addEventListener('click', ev => { ev.stopPropagation(); openProject(f); });
-    tagMarkers.set(id, new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -4] }).setLngLat(f.c).addTo(map));
+    const sn = snapOf(f);
+    const m = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(sn.c).addTo(map); m._h = sn.h; m._c = sn.c;
+    tagMarkers.set(id, m); liftTag(m);
   }
 }
+// ── a project's building: the base map's polygon the point is in, or the one whose wall is nearest (up to 20 m)
+function bldAt(c, box = 70) {
+  if (!map.getLayer('bld') || map.getZoom() < 15.5) return null;
+  const pt = map.project(c);
+  const cand = map.queryRenderedFeatures([[pt.x - box, pt.y - box], [pt.x + box, pt.y + box]], { layers: ['bld'] }).flatMap(f => partsOf(f).map(poly => ({ f, poly })));
+  if (!cand.length) return null;
+  const hit = cand.find(x => pip(c, x.poly)) || cand.map(x => [x, edgeDist(c, x.poly)]).filter(x => x[1] <= 20).sort((a, b) => a[1] - b[1])[0]?.[0];
+  if (!hit) return null;
+  const r0 = hit.poly[0], n = r0.length - 1 || 1, cx = r0.slice(0, n).reduce((a, q) => a + q[0], 0) / n, cy = r0.slice(0, n).reduce((a, q) => a + q[1], 0) / n;
+  const gone = hit.f.id != null && lotHidden.has(hit.f.id);
+  return { id: hit.f.id, poly: hit.poly, c: pip([cx, cy], hit.poly) ? [cx, cy] : c, h: gone ? 0 : hit.f.properties.render_height || 10, b: hit.f.properties.render_min_height || 0, gone };
+}
+const snaps = new Map();
+function snapOf(f) {
+  if (snaps.has(f.id)) return snaps.get(f.id);
+  const b = bldAt(f.c), s = b ? { c: b.c, h: b.h } : { c: f.c, h: 0 };
+  if (b) snaps.set(f.id, s);
+  return s;
+}
+function liftTag(m) {
+  let dy = 0;
+  try { const tr = map.transform, mc = maplibregl.MercatorCoordinate.fromLngLat(m._c); dy = tr.coordinatePoint(mc, m._h + .5).y - tr.coordinatePoint(mc, 0).y; } catch {}
+  m.setOffset([0, isFinite(dy) ? dy : 0]);
+}
+map.on('move', () => { for (const m of tagMarkers.values()) liftTag(m); });
 map.on('moveend', () => renderTags());
 map.on('zoomend', () => renderTags());
 
@@ -589,7 +632,9 @@ async function goHome(c, lbl, o = {}) {
   homeMatch = D.feats.filter(f => f.kind !== 'plan').map(f => [f, dist(c, f.c)]).filter(x => x[1] < 30).sort((a, b) => a[1] - b[1])[0]?.[0] || null;
   homePlan = D.plans.features.find(f => f.properties.pinui && inGeom(c, f.geometry))?.properties || null;
   homeSig = sigStage(c, lbl);
-  map.getSource('rings').setData({ type: 'FeatureCollection', features: [300, 150, 50].map(r => ({ type: 'Feature', properties: { r }, geometry: { type: 'LineString', coordinates: circle(c, r) } })) });
+  const nearF = D.feats.filter(f => f.kind !== 'plan').map(f => [f, dist(c, f.c)]).filter(x => x[1] >= 15 && x[1] <= 300).sort((a, b) => a[1] - b[1])[0]?.[0];
+  const ringCol = nearF ? fLine(nearF) : C().neu;
+  map.getSource('rings').setData({ type: 'FeatureCollection', features: [300, 150, 50].map(r => ({ type: 'Feature', properties: { r, col: ringCol }, geometry: { type: 'LineString', coordinates: circle(c, r) } })) });
   placesCache = null; clearPois(); showOrigin();
   if (o.fast) {                                  // a short move straight to the building, then its card
     await moveDone(() => map.easeTo({ center: c, zoom: 17.9, pitch: 63, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 1300 }));
@@ -690,7 +735,7 @@ let placesCache = null, poiMarkers = [];
 const PT = { bar: 'בר', food: 'מסעדה', market: 'סופר', rail: 'רכבת קלה' };
 function kindOf(p) {
   const c = p.class, s = p.subclass;
-  if (['bar', 'beer'].includes(c) || ['bar', 'pub', 'biergarten'].includes(s)) return 'bar';
+  if (['bar', 'beer', 'nightclub'].includes(c) || ['bar', 'pub', 'biergarten', 'nightclub'].includes(s)) return 'bar';
   if (['restaurant', 'fast_food'].includes(c)) return 'food';
   if (s === 'supermarket' || (c === 'grocery' && s !== 'convenience')) return 'market';
   if (c === 'railway' && ['station', 'halt', 'tram_stop'].includes(s)) return 'rail';
@@ -704,7 +749,7 @@ function findPlaces() {
     const nm = f.properties['name:he'] || f.properties.name; if (!nm) continue;
     const pc = f.geometry.coordinates; const d = dist(c, pc);
     if (d > (k === 'rail' ? 2000 : 800) || seen.has(k + nm)) continue; seen.add(k + nm);
-    out[k].push({ k, nm, c: pc, d, min: Math.max(1, Math.round(d * 1.25 / 80)) });
+    out[k].push({ k, nm, club: f.properties.class === 'nightclub' || f.properties.subclass === 'nightclub', c: pc, d, min: Math.max(1, Math.round(d * 1.25 / 80)) });
   }
   for (const k in out) out[k].sort((a, b) => a.d - b.d).splice(k === 'rail' ? 1 : 2);
   placesCache = out; return out;
@@ -810,6 +855,7 @@ const CARDS = [
 let tabs = [], act = -1, tabSeq = 0;
 const curX = () => curTab()?.sub || curTab()?.x || null;
 const curTab = () => tabs[act] || null, curCard = () => curTab()?.kind === 'card' ? curTab().k : null;
+const swF = (f, t) => `<span class="sw"><i style="${dotCss(f)};border-radius:50%"></i>${esc(t)}</span>`;
 const sw = (c, t, r = '3px') => `<span class="sw"><i style="background:${c};border-radius:${r}"></i>${esc(t)}</span>`;
 const row = (a, b, sub = '') => `<div class="row"><div class="l"><span>${a}</span><b>${b}</b></div>${sub ? `<div class="muted" style="margin-top:3px">${sub}</div>` : ''}</div>`;
 // ── signature stage: the highest stage that an official source shows, with that source, its date and a link
@@ -841,15 +887,16 @@ function sigStage(c, lbl) {
 }
 function sigHtml() {
   const s = homeSig, top = s?.top, i = top ? top.i : -1;
-  let h = `<div class="sig"><b class="type">שלב חתימות</b><div class="tracker">${SIG.map((t, k) => `<div class="${k <= i ? 'done' : ''} ${k === i ? 'now' : ''}"><i></i><span>${t}</span></div>`).join('')}</div>`;
+  const sc = C()[homeMatch ? tyOf(homeMatch) === 'neu' ? 'tama' : tyOf(homeMatch) : homePlan ? 'pinui' : 'tama'];
+  let h = `<div class="sig"><b class="type">שלב חתימות</b><div class="tracker">${SIG.map((t, k) => `<div class="${k <= i ? 'done' : ''} ${k === i ? 'now' : ''}"><i${k <= i ? ` style="background:${tint(sc, .3 + .7 * k / (SIG.length - 1))}"` : ''}></i><span>${t}</span></div>`).join('')}</div>`;
   if (!top) return h + `<span class="muted">אין מידע רשמי על חתימות בבניין הזה.</span></div>`;
   const src = e => `<span class="muted">${esc(e.src)}${e.d ? ` · ${e.dl ? e.dl + ' ' : ''}${mDate(e.d)}` : ''}${e.url ? ` · <a class="lnk" href="${esc(e.url)}" target="_blank" rel="noopener">למקור ↗</a>` : ''}</span>`;
   h += `<span>${esc(top.line)}</span>` + src(top);
   const mm = s.maya;
-  if (mm) h += `<div class="sbar"><b style="width:${Math.min(100, mm.pct)}%"></b><s style="right:${mm.req}%"></s></div><div class="sm"><span>${mm.pct}% חתמו</span><span>הרוב הנדרש: ${mm.req}%</span></div>` + (mm === top ? '' : src(mm));
+  if (mm) h += `<div class="sbar"><b style="width:${Math.min(100, mm.pct)}%;background:${sc}"></b><s style="right:${mm.req}%"></s></div><div class="sm"><span>${mm.pct}% חתמו</span><span>הרוב הנדרש: ${mm.req}%</span></div>` + (mm === top ? '' : src(mm));
   return h + '</div>';
 }
-function tracker(i) { return `<div class="tracker">${STAGES.map((s, k) => `<div class="${k <= i ? 'done' : ''} ${k === i ? 'now' : ''}"><i></i><span>${s}</span></div>`).join('')}</div>`; }
+function tracker(i, col) { return `<div class="tracker">${STAGES.map((s, k) => `<div class="${k <= i ? 'done' : ''} ${k === i ? 'now' : ''}"><i${col && k <= i ? ` style="background:${col}"` : ''}></i><span>${s}</span></div>`).join('')}</div>`; }
 function links(x) {
   const L = [];
   const a = x?.kind === 'site' ? x.o.archive : x?.permit ? null : null;
@@ -872,7 +919,7 @@ const R_ = {
       const p = m.kind === 'permit' ? m.o : m.permit;
       body += `<span class="type" style="font-size:13px;font-weight:700">${esc(m.kindTxt)}</span>${m.rtype === 'rova' ? '<span class="muted">לפי תכנית העירייה שמחליפה את תמ״א 38</span>' : ''}<span>${esc(m.stageLong)}</span>`;
       if (String(m.addr || '').includes(',')) body += addrHtml(m);
-      if (p) body += tracker(stageIdx(p));
+      if (p) body += tracker(stageIdx(p), fCol(m));
       const e = estimate(m);
       body += `<div class="est"><b class="type">צפי לאכלוס: ${esc(estTxt(e))}</b> ${e && !e.done && !e.note ? '<em>הערכה</em>' : ''}${e?.hist ? `<div class="sub" style="margin-top:2px;font-size:12px">${esc(e.hist)}</div>` : ''}</div>`;
       body += detailsHtml(p?.what || m.o.what);
@@ -887,7 +934,7 @@ const R_ = {
     body += shareBtn();
     body += row('פינוי בינוי', homePlan ? esc(homePlan.status || 'יש תכנית') : 'לא נמצאה תכנית', homePlan ? esc(homePlan.name || '') : '');
     body += links(m) + (homePlan?.docs ? `<a class="lnk" href="${esc(homePlan.docs)}" target="_blank" rel="noopener">מסמכי תכנית הפינוי בינוי ↗</a>` : '');
-    return body + `<div class="legend"><span class="sw">${homeSvg(c.ink, .27)}הכתובת</span>${sw(c.build, 'השלב הנוכחי')}</div>`;
+    return body + `<div class="legend"><span class="sw">${homeSvg(c.ink, .27)}הכתובת</span>${homeMatch ? sw(fCol(homeMatch), 'השלב הנוכחי') : ''}</div>`;
   },
   near() {
     const c = C(), h = [home.lng, home.lat];
@@ -896,14 +943,15 @@ const R_ = {
     let head = !nb ? 'אין בנייה פעילה ברדיוס 300 מ׳ מהבניין.' : nb[1] <= 50 ? 'יש פרויקט בבנייה צמוד לבניין. בשעות העבודה יהיה רעש.' : nb[1] <= 150 ? 'יש בנייה קרובה. ייתכנו רעשים בשעות העבודה.' : 'יש בנייה בסביבה, אבל לא צמוד לבניין.';
     if (list.some(x => x[0].kind === 'site' && x[1] <= 150 && x[0].o.night && !/לא/.test(x[0].o.night))) head += ' באחד האתרים הקרובים אושרו עבודות לילה.';
     let body = `<span class="type" style="font-size:14px;font-weight:700">${esc(head)}</span>`;
-    body += list.slice(0, 8).map(([f, d]) => `<div class="row" data-f="${esc(f.id)}" style="cursor:pointer"><div class="l"><span>${sw(catColor(f.cat), `${f.kindTxt} · ${f.stage}`)}</span><b>${fmtM(d)} · ${nearWord(d)}</b></div><div class="muted" style="margin-top:3px">${esc(String(f.addr || '').split(/\s*,\s*/).map(cleanAddr).join(', '))}${f.addr ? ' · ' : ''}צפי לאכלוס: ${esc(estTxt(estimate(f)))}${estimate(f)?.lo ? ' (הערכה)' : ''}</div></div>`).join('');
+    body += list.slice(0, 8).map(([f, d]) => `<div class="row" data-f="${esc(f.id)}" style="cursor:pointer"><div class="l"><span>${swF(f, `${f.kindTxt} · ${f.stage}`)}</span><b>${fmtM(d)} · ${nearWord(d)}</b></div><div class="muted" style="margin-top:3px">${esc(String(f.addr || '').split(/\s*,\s*/).map(cleanAddr).join(', '))}${f.addr ? ' · ' : ''}צפי לאכלוס: ${esc(estTxt(estimate(f)))}${estimate(f)?.lo ? ' (הערכה)' : ''}</div></div>`).join('');
     if (!list.length) body += `<div class="empty">אין פרויקטים רשומים ברדיוס 300 מ׳.</div>`;
     body += srcLine(null);
-    return body + `<div class="legend">${sw(c.ren, 'תמ״א 38')}${sw(c.neu, 'בנייה חדשה')}${sw(c.build, 'בבנייה')}${sw(c.zone, 'פינוי בינוי')}<span>טבעות: 50 · 150 · 300 מ׳</span></div>`;
+    const lg = (lv, t) => `<span class="sw"><i style="${dotCss({ ty: 'tama', lv })};border-radius:50%"></i>${t}</span>`;
+    return body + `<div class="legend">${sw(c.tama, 'תמ״א 38', '50%')}${sw(c.pinui, 'פינוי בינוי', '50%')}${sw(c.neu, 'בנייה חדשה', '50%')}</div><div class="legend">${lg(0, 'הוגשה בקשה')}${lg(1, 'התקבל היתר')}${lg(2, 'בבנייה')}<span>טבעות: 50 · 150 · 300 מ׳</span></div>`;
   },
   places() {
     const P = placesCache || findPlaces() || {}, rows = [];
-    for (const k of ['market', 'bar', 'food', 'rail']) for (const [i, p] of (P[k] || []).entries()) rows.push(`<div data-p="${k}:${i}" style="cursor:pointer">${row(`${ic(k, 'currentColor', 14)} ${esc(p.nm)}`, `${p.min} דק׳`, `${PT[k]} · ${fmtM(p.d)} הליכה`)}</div>`);
+    for (const k of ['market', 'bar', 'food', 'rail']) for (const [i, p] of (P[k] || []).entries()) rows.push(`<div data-p="${k}:${i}" style="cursor:pointer">${row(`${ic(k, 'currentColor', 14)} ${esc(p.nm)}`, `${p.min} דק׳`, `${p.club ? 'מועדון' : PT[k]}${k === 'bar' ? ' · רועש בלילה' : ''} · ${fmtM(p.d)} הליכה`)}</div>`);
     const z = parkingZone();
     rows.push(row('חניה', z ? esc(/אזור/.test(z.label || '') ? z.label : `אזור ${z.label || z.zone}`) : 'לא ידוע', `<a class="lnk" href="https://www.tel-aviv.gov.il/Residents/Transportation/Pages/ParkingArrangements.aspx" target="_blank" rel="noopener">הסדרי חניה ותו חניה באתר העירייה ↗</a>`));
     const leg = Object.entries(PT).map(([k, n]) => `<span class="sw"><span style="width:18px;height:18px;border-radius:50%;background:var(--ink);display:inline-flex;align-items:center;justify-content:center">${ic(k, '#fff', 10)}</span>${n}</span>`).join('');
@@ -951,7 +999,7 @@ function drawSun() {
 
 const deckOpen = () => !$('#deck').hidden;
 const tabName = x => x.kind === 'card' ? CARDS.find(c => c.k === x.k).t : x.x.place ? x.x.place.nm : x.x.f ? (x.x.d != null ? `${x.x.f.kindTxt} · ${fmtM(x.x.d)}` : x.x.f.kindTxt) : 'מידע';
-const tabLead = x => x.x.place ? ic(x.x.place.k, 'currentColor', 18, 1.8) : x.x.f ? `<i class="cdot" style="background:${catColor(x.x.f.cat)}"></i>` : ic('pin', 'currentColor', 18, 1.8);
+const tabLead = x => x.x.place ? ic(x.x.place.k, 'currentColor', 18, 1.8) : x.x.f ? `<i class="cdot" style="${dotCss(x.x.f)}"></i>` : ic('pin', 'currentColor', 18, 1.8);
 // ── icon tray: the six cards, plus a temporary icon for a project or place; the open card is joined to its icon
 // first visit only: the tray icons pulse in a slow wave and a bubble says what they are for, until an icon is tapped
 function maybeCoach() {
@@ -1127,11 +1175,58 @@ function putExtra(x) {
   if (i >= 0) { tabs[i] = { id: ++tabSeq, kind: 'x', x }; act = i; } else { tabs.push({ id: ++tabSeq, kind: 'x', x }); act = tabs.length - 1; }
 }
 function openProject(f) {
-  selId = f.id; renderTags(true);
-  map.getSource('sel').setData({ type: 'Feature', geometry: { type: 'Point', coordinates: f.c }, properties: {} });
+  selId = f.id; renderTags(true); playAnim(f);
+  map.getSource('sel').setData({ type: 'Feature', geometry: { type: 'Point', coordinates: snaps.get(f.id)?.c || f.c }, properties: {} });
   const x = { f, d: home ? dist([home.lng, home.lat], f.c) : null, expanded: false };
   if (!home) return openNoHome(x);
   openInCard('near', x);
+}
+// ── once, when a project is tapped: scaffolding goes up on a TAMA 38 building; a pinui binui building comes down and a new one rises
+let animRun = 0;
+const easeIn = t => t * t, easeOut = t => 1 - (1 - t) * (1 - t);
+function scalePoly(poly, c, mOut) {   // grow a polygon outward by about mOut metres
+  const r0 = poly[0], kx = R * Math.cos(rad(c[1])) * Math.PI / 180, ky = R * Math.PI / 180;
+  const size = Math.max(6, Math.min(...[[0, kx], [1, ky]].map(([i, k]) => (Math.max(...r0.map(q => q[i])) - Math.min(...r0.map(q => q[i]))) * k)));
+  const s = 1 + 2 * mOut / size;
+  return poly.map(r => r.map(([x, y]) => [c[0] + (x - c[0]) * s, c[1] + (y - c[1]) * s]));
+}
+function stopAnim() {
+  animRun++;
+  if (!map.getSource('anim')) return;
+  map.getSource('anim').setData({ type: 'FeatureCollection', features: [] }); map.getSource('anim2').setData({ type: 'FeatureCollection', features: [] });
+  map.setPaintProperty('anim', 'fill-extrusion-opacity', 1); map.setPaintProperty('anim2', 'fill-extrusion-opacity', .55);
+  map.setFilter('bld', lotHidden.size ? ['!', ['in', ['id'], ['literal', [...lotHidden]]]] : null);
+}
+function playAnim(f) {
+  stopAnim();
+  const ty = tyOf(f); if (ty === 'neu' || !map.getSource('anim')) return;
+  const run = animRun, go = () => {
+    if (run !== animRun) return;
+    const b = bldAt(f.c); if (!b) return;
+    const p = C(), H = Math.max(b.h, 6), feat = (poly, h, base, col) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: poly }, properties: { h, b: base, col } });
+    const frames = (ms, step, done) => { const t0 = performance.now(); const tick = now => { if (run !== animRun) return; const t = Math.min(1, (now - t0) / ms); step(t); t < 1 ? requestAnimationFrame(tick) : done?.(); }; requestAnimationFrame(tick); };
+    const fade = () => setTimeout(() => frames(600, t => { map.setPaintProperty('anim', 'fill-extrusion-opacity', 1 - t); map.setPaintProperty('anim2', 'fill-extrusion-opacity', .55 * (1 - t)); }, stopAnim), 2200);
+    if (ty === 'tama') {
+      // scaffolding: decks every 3 m around the building, poles at its corners, up to two floors above the roof
+      const out = scalePoly(b.poly, b.c, 1.6), inn = scalePoly(b.poly, b.c, .4), ring = [out[0], [...inn[0]].reverse()];
+      const top = H + 6, decks = Math.ceil(top / 3), kx = R * Math.cos(rad(b.c[1])) * Math.PI / 180, ky = R * Math.PI / 180;
+      const poles = out[0].slice(0, -1).map(([x, y]) => { const dx = .25 / kx, dy = .25 / ky; return [[[x - dx, y - dy], [x + dx, y - dy], [x + dx, y + dy], [x - dx, y + dy], [x - dx, y - dy]]]; });
+      frames(1600, t => {
+        const lvl = easeOut(t) * top, fs = poles.map(q => feat(q, lvl, 0, p.tamaD));
+        for (let k = 0; k < decks && k * 3 <= lvl; k++) fs.push(feat(ring, k * 3 + .35, k * 3, p.tama));
+        map.getSource('anim').setData({ type: 'FeatureCollection', features: fs });
+        map.getSource('anim2').setData({ type: 'FeatureCollection', features: t > .55 ? [feat(b.poly, H + 6 * easeOut((t - .55) / .45), H, p.tama)] : [] });
+      }, fade);
+    } else {
+      // pinui binui: the old building comes down, a new taller one rises in its place
+      const NH = Math.max(H * 1.7, H + 12);
+      if (!b.gone && b.id != null) map.setFilter('bld', ['!', ['in', ['id'], ['literal', [...lotHidden, b.id]]]]);
+      const rise = () => frames(1300, t => map.getSource('anim2').setData({ type: 'FeatureCollection', features: [feat(b.poly, NH * easeOut(t), 0, p.pinui)] }), fade);
+      if (b.gone) return rise();
+      frames(900, t => map.getSource('anim').setData({ type: 'FeatureCollection', features: [feat(b.poly, Math.max(.2, H * (1 - easeIn(t))), b.b, p.bld)] }), () => setTimeout(rise, 250));
+    }
+  };
+  map.isMoving() ? map.once('moveend', go) : go();
 }
 // a project opens inside "בנייה בסביבה", a place inside "ליד הבית": the card shows it, with a way back to the list
 function openInCard(k, sub) {
@@ -1160,9 +1255,10 @@ function srcLine(p) {
 function extraHtml(x) {
   if (x.place) {
     const p = x.place;
-    return `<div><span class="badge" style="background:var(--ink)">${esc(PT[p.k])}</span></div>
+    return `<div><span class="badge" style="background:var(--ink)">${esc(p.club ? 'מועדון' : PT[p.k])}</span></div>
       <span class="t type">${esc(p.nm)}</span>
       <span class="sub">${p.min} דק׳ הליכה · ${fmtM(p.d)} מהבית</span>
+      ${p.k === 'bar' ? `<span class="sub">רועש בלילה: מוזיקה ואנשים בחוץ עד שעות מאוחרות.</span>` : ''}
       <span class="muted">דירוג ושעות פתיחה לא מוצגים: אין להם מקור חופשי.</span>
       <div class="btns"><button class="btn" id="tStand">לעמוד כאן</button><a class="btn ghost" href="https://www.google.com/maps/dir/?api=1&destination=${p.c[1]},${p.c[0]}&travelmode=walking" target="_blank" rel="noopener">ניווט ↗</a></div>`;
   }
@@ -1172,11 +1268,11 @@ function extraHtml(x) {
       <span class="sub">${plan ? `בתחום תכנית פינוי בינוי: ${esc(plan.name || plan.no || '')} (${esc(plan.status || '')})` : 'אין כאן בקשה לתמ״א 38 או בנייה פעילה בנתוני העירייה.'}</span>
       <div class="btns"><button class="btn" id="tHere">לחפש את הכתובת הזאת</button><button class="btn ghost" id="tStand">לעמוד כאן</button></div>`;
   }
-  const f = x.f, c = catColor(f.cat), e = estimate(f), d = x.d;
+  const f = x.f, e = estimate(f), d = x.d;
   if (f.kind === 'proto') {
     const r = f.o, when = r.date ? new Date(r.date).toLocaleDateString('he-IL') : '';
     const what = { tamaNew: 'הריסה ובנייה מחדש לפי תמ״א 38', tamaAdd: 'תוספת קומות וחיזוק לפי תמ״א 38', new: 'בניין חדש' }[r.kind] || 'בקשה להיתר';
-    return `<div><span class="badge proto" style="background:${c}">${esc(f.kindTxt)}</span></div>
+    return `<div><span class="badge proto" style="${badgeCss(f)}">${esc(f.kindTxt)}</span></div>
       <span class="t type">${esc(f.stageLong)}${d != null ? ` · ${fmtM(d)} מהבית` : ''}</span>
       ${addrHtml(f)}
       ${r.decision ? `<span class="sub">החלטת ${esc(r.body)}: ${esc(r.decision)}</span>` : ''}
@@ -1184,7 +1280,7 @@ function extraHtml(x) {
       <a class="lnk" href="${esc(r.doc)}" target="_blank" rel="noopener">לפרוטוקול ↗</a>
       <div class="btns"><button class="btn" id="tJump">לבניין הזה</button></div>`;
   }
-  let h = `<div><span class="badge" style="background:${c}">${esc(f.kindTxt)}</span></div>
+  let h = `<div><span class="badge" style="${badgeCss(f)}">${esc(f.kindTxt)}</span></div>
     <span class="t type">${esc(f.stageLong)}${d != null ? ` · ${fmtM(d)} מהבית` : ''}</span>
     ${addrHtml(f)}`;
   h += noiseHtml(f, d);
@@ -1192,7 +1288,7 @@ function extraHtml(x) {
   h += srcLine(f.kind === 'permit' ? f.o : f.permit);
   if (x.expanded) {
     const p = f.kind === 'permit' ? f.o : f.permit;
-    if (p) h += tracker(stageIdx(p)) + ['open', 'permit', 'start', 'done', 'occ'].filter(k => p.d[k]).map(k => row({ open: 'הגשת בקשה', permit: 'היתר', start: 'התחלת בנייה', done: 'גמר', occ: 'אכלוס' }[k], new Date(p.d[k]).toLocaleDateString('he-IL'))).join('');
+    if (p) h += tracker(stageIdx(p), fCol(f)) + ['open', 'permit', 'start', 'done', 'occ'].filter(k => p.d[k]).map(k => row({ open: 'הגשת בקשה', permit: 'היתר', start: 'התחלת בנייה', done: 'גמר', occ: 'אכלוס' }[k], new Date(p.d[k]).toLocaleDateString('he-IL'))).join('');
     if (f.kind === 'site' && f.o.start) h += row('אישור עבודות', new Date(f.o.start).toLocaleDateString('he-IL'));
     if (f.kind === 'plan') h += row('תכנית', esc(f.o.no || ''), esc(f.o.name || '')) + (f.o.detail ? row('סטטוס', esc(f.o.detail)) : '');
     h += detailsHtml(p?.what || f.o.what);
@@ -1203,6 +1299,10 @@ function extraHtml(x) {
 }
 async function tapInfo(ll) {
   const c = [ll.lng, ll.lat];
+  if (poiMarkers.length && placesCache) {
+    const q = map.project(ll), pl = Object.values(placesCache).flat().map(p => { const s = map.project(p.c); return [p, Math.hypot(s.x - q.x, s.y - q.y)]; }).filter(x => x[1] < 40).sort((a, b) => a[1] - b[1])[0];
+    if (pl) return openPlace(pl[0]);
+  }
   const near = D.feats.map(f => [f, dist(c, f.c)]).filter(x => x[1] < 25).sort((a, b) => a[1] - b[1])[0];
   if (near) return openProject(near[0]);
   const g = await reverse(ll); const lbl = label(g, 'הנקודה הזאת');
@@ -1289,7 +1389,6 @@ $('#infoBtn').onclick = () => {
 
 // ───────── chrome
 $('#zin').onclick = () => map.zoomIn(); $('#zout').onclick = () => map.zoomOut();
-$('#palBtn').onclick = () => { pal = pal === 'p2' ? 'p3' : 'p2'; phone.dataset.pal = pal; store.set('pal', pal); paintPal(); };
 $('#cityBtn').onclick = e => { e.stopPropagation(); $('#cityList').hidden = !$('#cityList').hidden; };
 document.querySelectorAll('[data-city]').forEach(b => b.onclick = () => { $('#cityList').hidden = true; if (b.dataset.city === 'jlm') toast('ירושלים תתווסף בהמשך'); });
 document.addEventListener('click', e => { if (!e.target.closest('#cityList, #cityBtn')) $('#cityList').hidden = true; });
