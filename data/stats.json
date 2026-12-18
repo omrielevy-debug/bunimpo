@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-17T08:27:49.373Z",
+ "updated": "2026-12-18T08:17:08.123Z",
  "counts": {
   "permits": 10665,
   "sites": 1582,
   "parking": 9,
   "plans": 93,
-  "live": 3696
+  "live": 3695
  },
  "tama": {
   "open_occ": {
