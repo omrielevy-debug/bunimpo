@@ -1,0 +1,662 @@
+{
+ "423": {
+  "name": "הקו האדום - תחנות",
+  "geometryType": "esriGeometryPoint",
+  "fields": [
+   [
+    "oid",
+    "מזהה ממג",
+    "esriFieldTypeOID"
+   ],
+   [
+    "station_name_HEB",
+    "שם תחנה",
+    "esriFieldTypeString"
+   ],
+   [
+    "station_name_ENG",
+    "שם תחנה אנגלית",
+    "esriFieldTypeString"
+   ],
+   [
+    "line",
+    "קו",
+    "esriFieldTypeString"
+   ],
+   [
+    "type",
+    "סוג תחנה",
+    "esriFieldTypeString"
+   ],
+   [
+    "date_import",
+    "תאריך טעינה",
+    "esriFieldTypeString"
+   ],
+   [
+    "Shape",
+    "צורה",
+    "esriFieldTypeGeometry"
+   ]
+  ],
+  "count": 12
+ },
+ "633": {
+  "name": "רכבת קלה - שטחי התארגנות",
+  "geometryType": "esriGeometryPolygon",
+  "fields": [
+   [
+    "oid",
+    "מזהה ממג",
+    "esriFieldTypeOID"
+   ],
+   [
+    "date_import",
+    "תאריך טעינה",
+    "esriFieldTypeString"
+   ],
+   [
+    "Shape_Length",
+    "Shape_Length",
+    "esriFieldTypeDouble"
+   ],
+   [
+    "Shape_Area",
+    "Shape_Area",
+    "esriFieldTypeDouble"
+   ],
+   [
+    "Shape",
+    "צורה",
+    "esriFieldTypeGeometry"
+   ]
+  ],
+  "count": 36
+ },
+ "760": {
+  "name": "הקו האדום - תוואי מסילה",
+  "geometryType": "esriGeometryPolygon",
+  "fields": [
+   [
+    "oid",
+    "מזהה ממג",
+    "esriFieldTypeOID"
+   ],
+   [
+    "line",
+    "קו רקל",
+    "esriFieldTypeString"
+   ],
+   [
+    "date_import",
+    "תאריך טעינה",
+    "esriFieldTypeString"
+   ],
+   [
+    "Shape_Length",
+    "Shape_Length",
+    "esriFieldTypeDouble"
+   ],
+   [
+    "Shape_Area",
+    "Shape_Area",
+    "esriFieldTypeDouble"
+   ],
+   [
+    "Shape",
+    "צורה",
+    "esriFieldTypeGeometry"
+   ]
+  ],
+  "count": 1
+ },
+ "761": {
+  "name": "הקו הירוק - תוואי מסילה",
+  "geometryType": "esriGeometryPolygon",
+  "fields": [
+   [
+    "oid",
+    "מזהה ממג",
+    "esriFieldTypeOID"
+   ],
+   [
+    "plan_name",
+    "תוכנית",
+    "esriFieldTypeString"
+   ],
+   [
+    "level",
+    "סוג תוואי",
+    "esriFieldTypeString"
+   ],
+   [
+    "startwork",
+    "התחלת עבודות",
+    "esriFieldTypeString"
+   ],
+   [
+    "mikta_teor",
+    "תאור מקטע",
+    "esriFieldTypeString"
+   ],
+   [
+    "endWork",
+    "סיום עבודות",
+    "esriFieldTypeString"
+   ],
+   [
+    "line",
+    "קו רקל",
+    "esriFieldTypeString"
+   ],
+   [
+    "date_import",
+    "תאריך טעינה",
+    "esriFieldTypeString"
+   ],
+   [
+    "shape_Length",
+    "shape_Length",
+    "esriFieldTypeDouble"
+   ],
+   [
+    "shape_Area",
+    "shape_Area",
+    "esriFieldTypeDouble"
+   ],
+   [
+    "shape",
+    "צורה",
+    "esriFieldTypeGeometry"
+   ]
+  ],
+  "count": 49
+ },
+ "762": {
+  "name": "הקו הסגול - תוואי מסילה",
+  "geometryType": "esriGeometryPolygon",
+  "fields": [
+   [
+    "oid",
+    "מזהה ממג",
+    "esriFieldTypeOID"
+   ],
+   [
+    "mikta_teor",
+    "תאור מקטע",
+    "esriFieldTypeString"
+   ],
+   [
+    "startWork",
+    "התחלת עבודות",
+    "esriFieldTypeString"
+   ],
+   [
+    "endWork",
+    "סיום עבודות",
+    "esriFieldTypeString"
+   ],
+   [
+    "startInf2",
+    "התחלת שלב 2",
+    "esriFieldTypeString"
+   ],
+   [
+    "endinf2",
+    "סיום שלב 2",
+    "esriFieldTypeString"
+   ],
+   [
+    "plan_name",
+    "תוכנית",
+    "esriFieldTypeString"
+   ],
+   [
+    "line",
+    "קו רקל",
+    "esriFieldTypeString"
+   ],
+   [
+    "level",
+    "סוג תוואי",
+    "esriFieldTypeString"
+   ],
+   [
+    "date_import",
+    "תאריך טעינה",
+    "esriFieldTypeString"
+   ],
+   [
+    "Shape_Length",
+    "Shape_Length",
+    "esriFieldTypeDouble"
+   ],
+   [
+    "Shape_Area",
+    "Shape_Area",
+    "esriFieldTypeDouble"
+   ],
+   [
+    "Shape",
+    "צורה",
+    "esriFieldTypeGeometry"
+   ]
+  ],
+  "count": 15
+ },
+ "764": {
+  "name": "הקו הירוק - תחנות",
+  "geometryType": "esriGeometryPoint",
+  "fields": [
+   [
+    "oid",
+    "מזהה ממג",
+    "esriFieldTypeOID"
+   ],
+   [
+    "date_import",
+    "תאריך טעינה",
+    "esriFieldTypeString"
+   ],
+   [
+    "station_name_HEB",
+    "שם תחנה",
+    "esriFieldTypeString"
+   ],
+   [
+    "station_name_ENG",
+    "שם תחנה אנגלית",
+    "esriFieldTypeString"
+   ],
+   [
+    "line",
+    "קו",
+    "esriFieldTypeString"
+   ],
+   [
+    "type",
+    "סוג תחנה",
+    "esriFieldTypeString"
+   ],
+   [
+    "Shape",
+    "צורה",
+    "esriFieldTypeGeometry"
+   ]
+  ],
+  "count": 33
+ },
+ "766": {
+  "name": "הקו הסגול - תחנות",
+  "geometryType": "esriGeometryPoint",
+  "fields": [
+   [
+    "oid",
+    "מזהה ממג",
+    "esriFieldTypeOID"
+   ],
+   [
+    "type",
+    "סוג",
+    "esriFieldTypeString"
+   ],
+   [
+    "date_import",
+    "תאריך טעינה",
+    "esriFieldTypeString"
+   ],
+   [
+    "station_name_HEB",
+    "שם תחנה",
+    "esriFieldTypeString"
+   ],
+   [
+    "station_name_ENG",
+    "שם תחנה אנגלית",
+    "esriFieldTypeString"
+   ],
+   [
+    "line",
+    "קו",
+    "esriFieldTypeString"
+   ],
+   [
+    "Shape",
+    "צורה",
+    "esriFieldTypeGeometry"
+   ]
+  ],
+  "count": 19
+ },
+ "852": {
+  "name": "עבודות כבישים",
+  "geometryType": "esriGeometryPolyline",
+  "fields": [
+   [
+    "OBJECTID",
+    "מזהה ממג",
+    "esriFieldTypeOID"
+   ],
+   [
+    "kablan_name",
+    "שם קבלן",
+    "esriFieldTypeString"
+   ],
+   [
+    "kablan_type",
+    "סוג קבלן",
+    "esriFieldTypeString"
+   ],
+   [
+    "t_ktovet",
+    "תאור כתובת",
+    "esriFieldTypeString"
+   ],
+   [
+    "mahut_avoda",
+    "מהות העבודה",
+    "esriFieldTypeString"
+   ],
+   [
+    "kishur_kovets",
+    "קישור קובץ",
+    "esriFieldTypeString"
+   ],
+   [
+    "sivug_yom_layla",
+    "סיווג יום לילה",
+    "esriFieldTypeString"
+   ],
+   [
+    "tzimtzum_netivim",
+    "צמצום נתיבים",
+    "esriFieldTypeString"
+   ],
+   [
+    "GlobalID",
+    "מזהה ייחודי",
+    "esriFieldTypeString"
+   ],
+   [
+    "commnets",
+    "הערות",
+    "esriFieldTypeString"
+   ],
+   [
+    "reclass_dates_strt_work",
+    "סיווג לפי תאריך תחילת העבודה",
+    "esriFieldTypeString"
+   ],
+   [
+    "time_start",
+    "שעת התחלה",
+    "esriFieldTypeString"
+   ],
+   [
+    "time_end",
+    "שעת סיום",
+    "esriFieldTypeString"
+   ],
+   [
+    "date_start",
+    "תאריך התחלה",
+    "esriFieldTypeString"
+   ],
+   [
+    "date_end",
+    "תאריך סיום",
+    "esriFieldTypeString"
+   ],
+   [
+    "avodot_ptuhot",
+    "עבודות פתוחות",
+    "esriFieldTypeString"
+   ],
+   [
+    "date_import",
+    "תאריך טעינה",
+    "esriFieldTypeString"
+   ],
+   [
+    "Shape_Length",
+    "Shape_Length",
+    "esriFieldTypeDouble"
+   ],
+   [
+    "Shape",
+    "צורה",
+    "esriFieldTypeGeometry"
+   ]
+  ],
+  "count": 129
+ },
+ "853": {
+  "name": "עבודות כבישים - נקודתי",
+  "geometryType": "esriGeometryPoint",
+  "fields": [
+   [
+    "OBJECTID",
+    "מזהה ממג",
+    "esriFieldTypeOID"
+   ],
+   [
+    "kablan_name",
+    "שם קבלן",
+    "esriFieldTypeString"
+   ],
+   [
+    "kablan_type",
+    "סוג קבלן",
+    "esriFieldTypeString"
+   ],
+   [
+    "t_ktovet",
+    "תאור כתובת",
+    "esriFieldTypeString"
+   ],
+   [
+    "mahut_avoda",
+    "מהות העבודה",
+    "esriFieldTypeString"
+   ],
+   [
+    "kishur_kovets",
+    "קישור קובץ",
+    "esriFieldTypeString"
+   ],
+   [
+    "sivug_yom_layla",
+    "סיווג יום לילה",
+    "esriFieldTypeString"
+   ],
+   [
+    "date_start_time_start",
+    "תאריך ושעת תחילת העבודה",
+    "esriFieldTypeDate"
+   ],
+   [
+    "date_end_time_end",
+    "תאריך ושעת סיום העבודה",
+    "esriFieldTypeDate"
+   ],
+   [
+    "tzimtzum_netivim",
+    "צמצום נתיבים",
+    "esriFieldTypeString"
+   ],
+   [
+    "commnets",
+    "הערות",
+    "esriFieldTypeString"
+   ],
+   [
+    "reclass_dates_strt_work",
+    "סיווג לפי תאריך תחילת העבודה",
+    "esriFieldTypeString"
+   ],
+   [
+    "time_start",
+    "שעת התחלה",
+    "esriFieldTypeString"
+   ],
+   [
+    "time_end",
+    "שעת סיום",
+    "esriFieldTypeString"
+   ],
+   [
+    "date_start",
+    "תאריך התחלה",
+    "esriFieldTypeString"
+   ],
+   [
+    "date_end",
+    "תאריך סיום",
+    "esriFieldTypeString"
+   ],
+   [
+    "avodot_ptuhot",
+    "עבודות פתוחות",
+    "esriFieldTypeString"
+   ],
+   [
+    "x",
+    "x",
+    "esriFieldTypeDouble"
+   ],
+   [
+    "y",
+    "y",
+    "esriFieldTypeDouble"
+   ],
+   [
+    "date_import",
+    "תאריך טעינה",
+    "esriFieldTypeString"
+   ],
+   [
+    "Shape",
+    "צורה",
+    "esriFieldTypeGeometry"
+   ]
+  ],
+  "count": 129
+ },
+ "858": {
+  "name": "עבודות לילה – במרחב הציבורי",
+  "geometryType": "esriGeometryPolygon",
+  "fields": [
+   [
+    "OBJECTID",
+    "מזהה ממג",
+    "esriFieldTypeOID"
+   ],
+   [
+    "k_avodot_laila_shura",
+    "קוד עבודות לילה שורה",
+    "esriFieldTypeInteger"
+   ],
+   [
+    "k_rechov",
+    "קוד רחוב",
+    "esriFieldTypeInteger"
+   ],
+   [
+    "t_rechov",
+    "רחוב",
+    "esriFieldTypeString"
+   ],
+   [
+    "k_rishayon",
+    "קוד רישיון",
+    "esriFieldTypeInteger"
+   ],
+   [
+    "tr_avodat_laila_me",
+    "תחילת עבודות",
+    "esriFieldTypeDate"
+   ],
+   [
+    "tr_avodat_laila_ad",
+    "סיום עבודות",
+    "esriFieldTypeDate"
+   ],
+   [
+    "date_import",
+    "תאריך טעינה",
+    "esriFieldTypeString"
+   ],
+   [
+    "k_avodot_laila_reshima",
+    "קוד רשימה לעבודות לילה",
+    "esriFieldTypeInteger"
+   ],
+   [
+    "display_label",
+    "תווית רישיון",
+    "esriFieldTypeString"
+   ],
+   [
+    "k_rechov_me",
+    "קוד מרחוב",
+    "esriFieldTypeSmallInteger"
+   ],
+   [
+    "k_rechov_ad",
+    "קוד עד רחוב",
+    "esriFieldTypeSmallInteger"
+   ],
+   [
+    "ms_bayit_me",
+    "ממספר בית",
+    "esriFieldTypeString"
+   ],
+   [
+    "ms_bayit_ad",
+    "עד מספר בית",
+    "esriFieldTypeString"
+   ],
+   [
+    "natzig",
+    "נציג",
+    "esriFieldTypeString"
+   ],
+   [
+    "t_rechov_me",
+    "מרחוב",
+    "esriFieldTypeString"
+   ],
+   [
+    "t_rechov_ad",
+    "עד רחוב",
+    "esriFieldTypeString"
+   ],
+   [
+    "taarichim_shaot",
+    "תאריכים ושעות פעילות העבודות",
+    "esriFieldTypeString"
+   ],
+   [
+    "gorem_yozem_rishayon",
+    "גורם יוזם",
+    "esriFieldTypeString"
+   ],
+   [
+    "shape_Area",
+    "shape_Area",
+    "esriFieldTypeDouble"
+   ],
+   [
+    "shape_Length",
+    "shape_Length",
+    "esriFieldTypeDouble"
+   ],
+   [
+    "shape",
+    "צורה",
+    "esriFieldTypeGeometry"
+   ]
+  ],
+  "count": 155
+ }
+}
