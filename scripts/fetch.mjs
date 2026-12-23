@@ -102,7 +102,7 @@ const S = await layer(499, ['oid_site', 'status_pikuach', 'matzav_bniya', 'tr_tc
 const sites = S.map(f => { const a = f.properties || {}; return {
   id: a.oid_site, c: centroid(f.geometry), addr: txt(a.ktovet, 120), status: txt(a.status_pikuach, 60), stage: txt(a.matzav_bniya, 60),
   start: day(a.tr_tchilat_avoda), use: txt(a.shimush, 60), type: txt(a.sug_bakasha, 60), what: txt(a.tochen_bakasha, 1500), file: a.ms_tik_binyan ?? null,
-  night: txt(a.ishurei_laila, 60), archive: txt(a.url_archion_tik, 300) }; }).filter(s => inTA(s.c) || ((health.dropped.sites = (health.dropped.sites || 0) + 1), false));
+  night: txt(a.ishurei_laila, 60), archive: txt(a.url_archion_tik, 300).replace(/^https?:\/\/handasa-archive\//i, 'https://archive-binyan.tel-aviv.gov.il/') }; }).filter(s => inTA(s.c) || ((health.dropped.sites = (health.dropped.sites || 0) + 1), false));
 
 // 3) Parking zones (544).
 const Z = await layer(544, ['oid_chanaya', 'ms_ezor', 'LABEL'], 'oid_chanaya');
