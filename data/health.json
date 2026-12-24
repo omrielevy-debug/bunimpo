@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23T13:37:46.652Z",
+ "updated": "2026-12-24T08:52:49.871Z",
  "sources": {
   "live": {
    "count": 3695,
@@ -7,12 +7,12 @@
    "ok": true
   },
   "sites": {
-   "count": 1584,
+   "count": 1588,
    "prev": 1584,
    "ok": true
   },
   "addresses": {
-   "count": 52199,
+   "count": 52201,
    "prev": null,
    "ok": true
   }
