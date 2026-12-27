@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-26T08:42:07.110Z",
+ "updated": "2026-12-27T08:51:51.124Z",
  "xplanFields": [
   "date_saf",
   "depositing_date",
@@ -80,6 +80,6 @@
   "Bebitzua",
   "Status"
  ],
- "compoundsAll": 991,
- "compoundsTA": 59
+ "compoundsAll": 994,
+ "compoundsTA": 60
 }
