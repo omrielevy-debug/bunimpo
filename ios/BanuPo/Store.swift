@@ -30,19 +30,26 @@ final class Store: ObservableObject {
 
     // MARK: loading (fresh from the web, or the last copy kept on the phone when offline)
 
+    /// the two files fit together (app.json's address rows point into this very addresses.json)
+    private(set) var rowsMatch = false
+
     func load() async {
-        async let app: AppData? = fetch("data/app.json")
-        async let addr: AddressFile? = fetch("data/addresses.json")
-        let (a, f) = await (app, addr)
-        if let a {
-            data = a
-            rowInfo = Dictionary(a.addr.map { ($0[0], $0) }, uniquingKeysWith: { x, _ in x })
-        }
-        if let f { index = AddressIndex(file: f) }
+        loadError = nil
+        // downloading, decoding and indexing happen off the main thread, so the app does not freeze
+        let (a, f, ix) = await Task.detached(priority: .userInitiated) { () -> (AppData?, AddressFile?, AddressIndex?) in
+            async let app: AppData? = Store.fetch("data/app.json")
+            async let addr: AddressFile? = Store.fetch("data/addresses.json")
+            let (a, f) = await (app, addr)
+            return (a, f, f.map { AddressIndex(file: $0) })
+        }.value
+        if let a { data = a }
+        if let ix { index = ix }
+        rowsMatch = a != nil && f != nil && a?.addrUpdated != nil && a?.addrUpdated == f?.updated
+        rowInfo = rowsMatch ? Dictionary((a?.addr ?? []).map { ($0[0], $0) }, uniquingKeysWith: { x, _ in x }) : [:]
         if a == nil || f == nil { loadError = "לא הצלחתי לטעון את נתוני העירייה. בדקו את החיבור לאינטרנט ונסו שוב." }
     }
 
-    private func fetch<T: Decodable>(_ path: String) async -> T? {
+    nonisolated private static func fetch<T: Decodable>(_ path: String) async -> T? {
         let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent(path.replacingOccurrences(of: "/", with: "_"))
         let dec = JSONDecoder(); dec.keyDecodingStrategy = .convertFromSnakeCase
         var req = URLRequest(url: Remote.url(path)); req.cachePolicy = .reloadRevalidatingCacheData; req.timeoutInterval = 25
@@ -79,14 +86,24 @@ final class Store: ObservableObject {
         }
     }
 
-    func go(_ s: Suggestion) {
-        guard s.full else { suggestions = []; message = "איזה מספר בית ב\(s.label)?"; return }
+    func go(_ picked: Suggestion) {
+        guard let data, let index else { message = "נתוני העירייה עוד נטענים…"; return }
+        guard picked.full else { suggestions = []; message = "איזה מספר בית ב\(picked.label)?"; return }
+        // a saved search: find the address again in today's list (its row may have moved)
+        let s = index.find(label: picked.label, lon: picked.lon, lat: picked.lat) ?? picked
         let info = s.row.flatMap { rowInfo[$0] }
-        let m = info.flatMap { $0[1] >= 0 ? data?.feats[safe: $0[1]] : nil }
-        let p = info.flatMap { $0[2] >= 0 ? data?.plans[safe: $0[2]] : nil }
-        let g = info.flatMap { $0[3] >= 0 ? data?.sigs[safe: $0[3]] : nil }
+        var m = info.flatMap { $0[1] >= 0 ? data.feats[safe: $0[1]] : nil }
+        let p = info.flatMap { $0[2] >= 0 ? data.plans[safe: $0[2]] : nil }
+        let g = info.flatMap { $0[3] >= 0 ? data.sigs[safe: $0[3]] : nil }
+        if !rowsMatch {
+            // the two files are from different days (a few minutes after the daily update): the project within 30 m, as on the website
+            let c = (lon: s.lon, lat: s.lat)
+            m = data.feats.filter { $0.kind != "plan" }.map { ($0, Geo.dist(c, $0.coord)) }.filter { $0.1 < 30 }.min { $0.1 < $1.1 }?.0
+            message = "המידע מתעדכן עכשיו. שלב החתימות ותכנית הפינוי בינוי יופיעו בעוד כמה דקות."
+        }
         home = Home(label: s.label, lon: s.lon, lat: s.lat, match: m, plan: p, sig: g)
-        suggestions = []; message = nil
+        suggestions = []
+        if rowsMatch { message = nil }
         addRecent(s)
         sheet = .building
     }
@@ -98,7 +115,7 @@ final class Store: ObservableObject {
         return r
     }
     private func addRecent(_ s: Suggestion) {
-        let r = [s] + recent.filter { $0.label != s.label }
+        let r = [s] + recent.filter { $0.id != s.id && $0.label != s.label }
         if let d = try? JSONEncoder().encode(Array(r.prefix(3))) { UserDefaults.standard.set(d, forKey: "recent") }
     }
 

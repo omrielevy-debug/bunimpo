@@ -12,7 +12,8 @@ struct MapView: UIViewRepresentable {
         let map = MLNMapView(frame: .zero, styleURL: Remote.url("data/style-ios.json"))
         map.delegate = context.coordinator
         map.logoView.isHidden = true
-        map.attributionButtonPosition = .bottomLeft
+        map.attributionButtonPosition = .topRight
+        map.attributionButtonMargins = CGPoint(x: 12, y: 150)   // below the search bar, never under the card
         map.compassView.isHidden = true
         map.maximumPitch = 70
         map.setCenter(CLLocationCoordinate2D(latitude: 32.0780, longitude: 34.7810), zoomLevel: 12.6, animated: false)

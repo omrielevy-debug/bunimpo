@@ -52,13 +52,13 @@ const feats = F.map(f => {
   if (f.rtype === 'rova') o.sub = 'לפי תכנית העירייה שמחליפה את תמ״א 38';
   if (f.o?.file) o.file = String(f.o.file);
   if (f.kind === 'plan') return o;
-  if (String(f.addr || '').includes(',')) { const h = X.addrHtml(f), head = strip(h.split('<ul')[0]); o.addr = { head, list: lis(h).map(x => x.t) }; }
+  if (f.kind !== 'proto' && String(f.addr || '').includes(',')) { const h = X.addrHtml(f), head = strip(h.split('<ul')[0]), list = [...new Set(lis(h).map(x => x.t))]; if (list.length > 1) o.addr = { head, list }; }
   o.short_addr = String(f.addr || '').split(/\s*,\s*/)[0].replace(/^רחוב\s+/, '').replace(/\s*מס['׳]\s*/, ' ').trim();
   if (p) o.track = X.stageIdx(p);
   if (f.kind === 'proto') { o.proto = { body: f.o.body || '', date: f.o.date || null, doc: f.o.doc || null }; return o; }
   const e = X.estimate(f); o.est = { t: X.estTxt(e), guess: !!(e && !e.done && !e.note) }; if (e?.hist) o.est.hist = e.hist;
   const dh = X.detailsHtml(p?.what || f.o.what);
-  if (dh) { const L = lis(dh); o.details = L.length ? L : [{ t: strip(dh.replace(/^.*?<b>מה ביקשו<\/b>/, '')) }]; }
+  if (dh) { const L = lis(dh).filter((x, i, a) => a.findIndex(y => y.t === x.t) === i); o.details = L.length ? L : [{ t: strip(dh.replace(/^.*?<b>מה ביקשו<\/b>/, '')) }]; }
   const last = X.lastFileDate(p); if (last) o.last = last;
   const L = []; const a = ARCH(f.kind === 'site' ? f.o.archive : null); if (a) L.push({ t: 'לתיק הבניין בארכיון העירייה', u: a });
   const sim = p?.sim; if (sim && /^https?:/.test(sim)) L.push({ t: 'הדמיית הבניין', u: sim });
@@ -81,7 +81,6 @@ addr.a.forEach((r, ri) => {
   const m = nearOf(c);
   const pl = pinuiPlans.find(x => c[0] >= x.b[0] && c[0] <= x.b[2] && c[1] >= x.b[1] && c[1] <= x.b[3] && X.inGeom(c, x.f.geometry))?.f.properties || null;
   ctx.homeMatch = m >= 0 ? F[m] : null; ctx.homePlan = pl;
-  vm.runInContext('homeMatch = globalThis.homeMatch; homePlan = globalThis.homePlan;', ctx);
   const s = X.sigStage(c, lbl);
   let p = -1, g = -1;
   if (pl) { const k = pl.id ?? pl.no ?? pl.name; if (!planIdx.has(k)) { planIdx.set(k, planList.length); planList.push({ status: pl.status || 'יש תכנית', name: pl.name || '', docs: pl.docs || null }); } p = planIdx.get(k); }
@@ -89,6 +88,6 @@ addr.a.forEach((r, ri) => {
   if (m >= 0 || p >= 0 || g >= 0) rows.push([ri, m, p, g]);
 });
 
-await writeFile('data/app.json', JSON.stringify({ v: 1, updated: D.updated, made: new Date().toISOString(), feats, plans: planList, sigs: sigList, addr: rows }));
+await writeFile('data/app.json', JSON.stringify({ v: 1, updated: D.updated, addrUpdated: addr.updated || null, made: new Date().toISOString(), feats, plans: planList, sigs: sigList, addr: rows }));
 await writeFile('data/style-ios.json', JSON.stringify(X.style()));
 console.log(`app.json: ${feats.length} projects, ${rows.length} addresses with info, ${sigList.length} signature texts, ${planList.length} plans`);

@@ -2,7 +2,7 @@ import Foundation
 
 /// One address the person can pick
 struct Suggestion: Identifiable, Hashable, Codable {
-    var id: String { label }
+    var id: String { "\(row ?? -1)|\(label)" }
     let label: String
     let lon: Double
     let lat: Double
@@ -34,16 +34,15 @@ final class AddressIndex {
 
     /// street names compared loosely: no quotes, geresh, "רחוב", spaces or dashes
     static func normSt(_ t: String) -> String {
-        var s = t.trimmingCharacters(in: .whitespaces)
-        for p in ["רחוב ", "רח' ", "רח׳ ", "רח ", "שדרות ", "שד' ", "שד׳ "] where s.hasPrefix(p) {
-            s = String(s.dropFirst(p.count)); break
-        }
+        let s = t.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: #"^(רחוב|רח['׳]?|שדרות|שד['׳]?)\s+"#, with: "", options: .regularExpression)
         let drop = Set("\"'׳״-. ")
         return String(s.filter { !drop.contains($0) && !$0.isWhitespace })
     }
 
     /// "דיזנגוף 100א" → street "דיזנגוף", number "100א"
-    static func parseQ(_ q: String) -> (st: String, num: String?) {
+    static func parseQ(_ raw: String) -> (st: String, num: String?) {
+        // "דיזנגוף 100 תל אביב" (as people say it): the city's name is not part of the street
+        let q = raw.replacingOccurrences(of: #"(\d+[א-ת]?)[,\s]+(ב)?(תל[\s-]?אביב([\s-]*יפו)?|יפו)\s*$"#, with: "$1", options: .regularExpression)
         guard let r = q.range(of: #"\d+[א-ת]?"#, options: .regularExpression) else {
             return (q.replacingOccurrences(of: ",", with: " ").trimmingCharacters(in: .whitespaces), nil)
         }
@@ -70,9 +69,19 @@ final class AddressIndex {
             return sts.prefix(max).compactMap { s in s.rows.first.map { Suggestion(label: s.name, lon: $0.lon, lat: $0.lat, full: false, row: nil) } }
         }
         let n = String(Int(num.prefix { $0.isNumber }) ?? 0), letter = String(num.drop { $0.isNumber })
-        var out: [(Street, Row, Int)] = []
-        for s in sts { for r in s.rows where String(r.num).hasPrefix(n) && (letter.isEmpty || r.letter == letter) { out.append((s, r, String(r.num) == n ? 0 : 1)) } }
-        return out.sorted { ($0.2, $0.1.num, $0.1.letter, $0.0.name) < ($1.2, $1.1.num, $1.1.letter, $1.0.name) }.prefix(max).map { item($0.0, $0.1) }
+        var out: [(Street, Row, Int, Int)] = []
+        for (k, s) in sts.enumerated() { for r in s.rows where String(r.num).hasPrefix(n) && (letter.isEmpty || r.letter == letter) { out.append((s, r, String(r.num) == n ? 0 : 1, k)) } }
+        return out.sorted { ($0.2, $0.1.num, $0.3, $0.1.letter) < ($1.2, $1.1.num, $1.3, $1.1.letter) }.prefix(max).map { item($0.0, $0.1) }
+    }
+
+    /// the same address again in today's list (rows move when the city's list changes)
+    func find(label: String, lon: Double, lat: Double) -> Suggestion? {
+        let (st, num) = AddressIndex.parseQ(label)
+        guard let num, let s = streets.first(where: { $0.key == AddressIndex.normSt(st) }) else { return nil }
+        let n = Int(num.prefix { $0.isNumber }) ?? 0, letter = String(num.drop { $0.isNumber })
+        let same = s.rows.filter { $0.num == n && $0.letter == letter }
+        guard let r = same.min(by: { abs($0.lon - lon) + abs($0.lat - lat) < abs($1.lon - lon) + abs($1.lat - lat) }) else { return nil }
+        return item(s, r)
     }
 
     enum Resolved: Equatable { case found(Suggestion), street(Suggestion), alternatives([Suggestion]), none }

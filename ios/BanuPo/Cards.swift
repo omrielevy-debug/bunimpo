@@ -79,7 +79,7 @@ struct ProjectBody: View {
             Text(f.stageT + (distance.map { " · \(Geo.fmtM($0)) מהבית" } ?? "")).font(.body).foregroundStyle(ink)
             if let a = f.addr {
                 Text(a.head).font(.footnote).foregroundStyle(mut)
-                VStack(alignment: .leading, spacing: 2) { ForEach(a.list, id: \.self) { Text("• " + $0).font(.footnote) } }
+                VStack(alignment: .leading, spacing: 2) { ForEach(Array(a.list.enumerated()), id: \.offset) { Text("• " + $0.element).font(.footnote) } }
             } else if distance != nil, let a = f.shortAddr, !a.isEmpty {
                 Text(a).font(.footnote).foregroundStyle(mut)
             }
@@ -102,7 +102,7 @@ struct ProjectBody: View {
             if let d = f.details, !d.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("מה ביקשו").font(.subheadline.weight(.bold))
-                    ForEach(d, id: \.self) { x in
+                    ForEach(Array(d.enumerated()), id: \.offset) { _, x in
                         VStack(alignment: .leading, spacing: 1) {
                             Text("• " + x.t).font(.footnote)
                             if let n = x.n { Text(n).font(.caption2).foregroundStyle(mut).padding(.leading, 12) }
@@ -173,10 +173,11 @@ struct SignatureView: View {
                 evidence(s.top)
                 if let m = s.maya ?? (s.mayaIsTop == true ? s.top : nil), let pct = m.pct, let req = m.req {
                     GeometryReader { g in
-                        ZStack(alignment: .trailing) {
+                        // fills from the right, like the website (leading = right in Hebrew)
+                        ZStack(alignment: .leading) {
                             Capsule().fill(Color.black.opacity(0.08))
                             Capsule().fill(Color(hex: color)).frame(width: g.size.width * min(1, pct / 100))
-                            Rectangle().fill(ink).frame(width: 2).offset(x: -g.size.width * req / 100)
+                            Rectangle().fill(ink).frame(width: 2).padding(.leading, g.size.width * req / 100)
                         }
                     }
                     .frame(height: 8)

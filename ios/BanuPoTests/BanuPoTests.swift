@@ -23,6 +23,9 @@ final class AddressTests: XCTestCase {
         XCTAssertEqual(p.st, "דיזנגוף")
         XCTAssertEqual(p.num, "100א")
         XCTAssertNil(AddressIndex.parseQ("דיזנגוף").num)
+        XCTAssertEqual(AddressIndex.parseQ("דיזנגוף 100 תל אביב").st, "דיזנגוף")
+        XCTAssertEqual(AddressIndex.parseQ("דיזנגוף 100, תל אביב-יפו").num, "100")
+        XCTAssertEqual(AddressIndex.parseQ("דרך יפו").st, "דרך יפו")
     }
 
     func testSuggestAndResolve() throws {

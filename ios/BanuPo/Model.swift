@@ -13,6 +13,8 @@ enum Remote {
 struct AppData: Decodable {
     let v: Int
     let updated: String?
+    /// the addresses.json this file was made from (rows below are positions in it)
+    let addrUpdated: String?
     let feats: [Feat]
     let plans: [PlanInfo]
     let sigs: [SigInfo]
@@ -70,6 +72,7 @@ struct SigEvidence: Decodable {
 // MARK: - data/addresses.json: the city's address list
 
 struct AddressFile: Decodable {
+    let updated: String?
     let streets: [String]
     let a: [[Mixed]]
 }

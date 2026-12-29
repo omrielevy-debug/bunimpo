@@ -18,6 +18,7 @@ struct ContentView: View {
     @FocusState private var focused: Bool
     @State private var detent: PresentationDetent = .fraction(0.45)
     @AppStorage("voiceAsked") private var voiceAsked = false
+    @Environment(\.scenePhase) private var scenePhase
 
     private let teal = Color(hex: Pal.teal), ink = Color(hex: Pal.ink), mut = Color(hex: Pal.mut)
 
@@ -31,7 +32,10 @@ struct ContentView: View {
                 if case .listening = voice.state { listeningBubble }
                 if case .speaking = voice.state { listeningBubble }
                 if case .denied(let why) = voice.state { note(why) }
-                if let e = store.loadError { note(e) }
+                if let e = store.loadError {
+                    HStack { Text(e).font(.footnote).foregroundStyle(ink); Spacer(); Button("לנסות שוב") { Task { await store.load() } }.font(.footnote.weight(.bold)).tint(teal) }
+                        .padding(12).background(.regularMaterial).clipShape(RoundedRectangle(cornerRadius: 16))
+                }
             }
             .padding(.horizontal, 16)
         }
@@ -47,6 +51,10 @@ struct ContentView: View {
             .presentationDetents([.fraction(0.2), .fraction(0.45), .large], selection: $detent)
             .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.45)))
             .presentationBackground(.regularMaterial)
+        }
+        .onChange(of: scenePhase) { _, p in
+            if p != .active { voice.stop() }
+            if p == .active, store.loadError != nil { Task { await store.load() } }
         }
         .task {
             await store.load()
@@ -68,10 +76,10 @@ struct ContentView: View {
     private var searchBar: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").foregroundStyle(mut)
-            TextField("כתובת בתל אביב-יפו", text: $query)
+            // search only on the person's own typing (not when the app fills the box itself)
+            TextField("כתובת בתל אביב-יפו", text: Binding(get: { query }, set: { query = $0; store.message = nil; store.typed($0) }))
                 .focused($focused)
                 .submitLabel(.search)
-                .onChange(of: query) { _, v in store.message = nil; store.typed(v) }
                 .onChange(of: focused) { _, f in if f { store.typed(query) } }
                 .onSubmit { if store.submit(query) { done() } }
             if !query.isEmpty {

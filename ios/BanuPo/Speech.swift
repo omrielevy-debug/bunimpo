@@ -19,7 +19,11 @@ final class Voice: NSObject, ObservableObject {
     private var silence: Timer?
     private var onDone: ((String) -> Void)?
 
-    override init() { super.init(); synth.delegate = self }
+    override init() {
+        super.init()
+        synth.delegate = self
+        NotificationCenter.default.addObserver(self, selector: #selector(interrupted), name: AVAudioSession.interruptionNotification, object: nil)
+    }
 
     /// both permissions were already given (so the app may ask and listen as soon as it opens)
     var allowed: Bool {
@@ -56,17 +60,18 @@ final class Voice: NSObject, ObservableObject {
     }
 
     private func listen() {
-        guard let recognizer, recognizer.isAvailable else { state = .idle; return }
+        guard let recognizer, recognizer.isAvailable else { stop(); return }
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.shouldReportPartialResults = true
         req.contextualStrings = ["תל אביב", "רחוב", "שדרות"]
         request = req
         let input = engine.inputNode
         let fmt = input.outputFormat(forBus: 0)
+        guard fmt.channelCount > 0, fmt.sampleRate > 0 else { stop(); return }   // no microphone input (e.g. during a call)
         input.removeTap(onBus: 0)
         input.installTap(onBus: 0, bufferSize: 1024, format: fmt) { [weak req] buf, _ in req?.append(buf) }
         engine.prepare()
-        do { try engine.start() } catch { state = .idle; return }
+        do { try engine.start() } catch { stop(); return }
         state = .listening
         armSilence(after: 6)   // nothing said at all: stop after a few seconds
         task = recognizer.recognitionTask(with: req) { [weak self] result, error in
@@ -100,10 +105,14 @@ final class Voice: NSObject, ObservableObject {
         request?.endAudio(); request = nil
         task?.cancel(); task = nil
         if synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
-        if case .denied = state { return }
         state = .idle
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
+}
+
+extension Voice {
+    /// a call or another app took the audio: stop listening
+    @objc nonisolated func interrupted(_ n: Notification) { Task { @MainActor in self.stop() } }
 }
 
 extension Voice: AVSpeechSynthesizerDelegate {
