@@ -4,7 +4,7 @@ import SwiftUI
 // MARK: - Where the data lives (the same files the website reads; refreshed every day)
 
 enum Remote {
-    static let base = URL(string: "https://omrielevy-debug.github.io/bunimpo/")!   // swiftlint:disable:this force_unwrapping
+    static let base = URL(string: "https://omrielevy-debug.github.io/bunimpo/")!
     static func url(_ path: String) -> URL { base.appendingPathComponent(path) }
 }
 
