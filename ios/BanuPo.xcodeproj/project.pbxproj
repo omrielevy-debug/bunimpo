@@ -1,0 +1,483 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		5BE285A5F44BCD389A5A0BA9 /* Cards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FA8CD8B47D82D731A88D3C4 /* Cards.swift */; };
+		82CE4B6D6135EECD2A45B358 /* Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = B327E1A72A6ACCBBB9685B09 /* Model.swift */; };
+		9BE17FFA82133E8BBD263606 /* BanuPoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9148CA37A0CAEF2CD64CBF34 /* BanuPoApp.swift */; };
+		C4511A5BD3B419CE89C28306 /* BanuPoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2062202EFCBA87A29B1C8A8F /* BanuPoTests.swift */; };
+		C51231027D99A2A6BC1639C0 /* MapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61BA6C85F8C3952F29BB0589 /* MapView.swift */; };
+		C8289985EEDEDD6D34322DA1 /* AddressIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0C069FC295E216DEBF281BC /* AddressIndex.swift */; };
+		CBE8BEBA24400EDF7B3230B9 /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = CADE603BAB7143B055BC44F7 /* MapLibre */; };
+		D52B5C04DAC908103CFEA9C5 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 948127AF4BDF1E52736EF08F /* Store.swift */; };
+		EE0BB3EC7A7C0EB0EC7FD240 /* Speech.swift in Sources */ = {isa = PBXBuildFile; fileRef = D270D96052328837DE781484 /* Speech.swift */; };
+		F5FC0FB6397E2790A927E46A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 62C122A05452C2D5DE3E89F3 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7B111E76A694190959E00082 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 17029B069927C1A906031F7F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1A1287BDAD5BB6370D3152F2;
+			remoteInfo = BanuPo;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		078F33F87CCFCD0A5F6C5B57 /* BanuPo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = BanuPo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		2062202EFCBA87A29B1C8A8F /* BanuPoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BanuPoTests.swift; sourceTree = "<group>"; };
+		3FA8CD8B47D82D731A88D3C4 /* Cards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cards.swift; sourceTree = "<group>"; };
+		61BA6C85F8C3952F29BB0589 /* MapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapView.swift; sourceTree = "<group>"; };
+		62C122A05452C2D5DE3E89F3 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		9148CA37A0CAEF2CD64CBF34 /* BanuPoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BanuPoApp.swift; sourceTree = "<group>"; };
+		948127AF4BDF1E52736EF08F /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		B327E1A72A6ACCBBB9685B09 /* Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Model.swift; sourceTree = "<group>"; };
+		D270D96052328837DE781484 /* Speech.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Speech.swift; sourceTree = "<group>"; };
+		E0C069FC295E216DEBF281BC /* AddressIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddressIndex.swift; sourceTree = "<group>"; };
+		EB14B2A4AD93B772095E9947 /* BanuPoTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = BanuPoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		230C793D6BBAA061ECFBB45C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CBE8BEBA24400EDF7B3230B9 /* MapLibre in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0928DB45DCD99A961CC336A6 = {
+			isa = PBXGroup;
+			children = (
+				AB2C899064DD71C379A57BE2 /* BanuPo */,
+				A17DBA53787AD3944E03C137 /* BanuPoTests */,
+				70C04DBB5A18E33F48DB69E3 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		70C04DBB5A18E33F48DB69E3 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				078F33F87CCFCD0A5F6C5B57 /* BanuPo.app */,
+				EB14B2A4AD93B772095E9947 /* BanuPoTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A17DBA53787AD3944E03C137 /* BanuPoTests */ = {
+			isa = PBXGroup;
+			children = (
+				2062202EFCBA87A29B1C8A8F /* BanuPoTests.swift */,
+			);
+			path = BanuPoTests;
+			sourceTree = "<group>";
+		};
+		AB2C899064DD71C379A57BE2 /* BanuPo */ = {
+			isa = PBXGroup;
+			children = (
+				E0C069FC295E216DEBF281BC /* AddressIndex.swift */,
+				62C122A05452C2D5DE3E89F3 /* Assets.xcassets */,
+				9148CA37A0CAEF2CD64CBF34 /* BanuPoApp.swift */,
+				3FA8CD8B47D82D731A88D3C4 /* Cards.swift */,
+				61BA6C85F8C3952F29BB0589 /* MapView.swift */,
+				B327E1A72A6ACCBBB9685B09 /* Model.swift */,
+				D270D96052328837DE781484 /* Speech.swift */,
+				948127AF4BDF1E52736EF08F /* Store.swift */,
+			);
+			path = BanuPo;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		1A1287BDAD5BB6370D3152F2 /* BanuPo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8E4204D03E96CB95CA1E884C /* Build configuration list for PBXNativeTarget "BanuPo" */;
+			buildPhases = (
+				6A889F6D6308E312BEBB9C96 /* Sources */,
+				2905783FD89CDA8CF9160815 /* Resources */,
+				230C793D6BBAA061ECFBB45C /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BanuPo;
+			packageProductDependencies = (
+				CADE603BAB7143B055BC44F7 /* MapLibre */,
+			);
+			productName = BanuPo;
+			productReference = 078F33F87CCFCD0A5F6C5B57 /* BanuPo.app */;
+			productType = "com.apple.product-type.application";
+		};
+		8351B35F531B41ED1BF59808 /* BanuPoTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1D78D6622E6B3B2CF851CDC8 /* Build configuration list for PBXNativeTarget "BanuPoTests" */;
+			buildPhases = (
+				F078DD013B11695F87A2AA1B /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				8BFD07AB63C81ED6C95A360C /* PBXTargetDependency */,
+			);
+			name = BanuPoTests;
+			packageProductDependencies = (
+			);
+			productName = BanuPoTests;
+			productReference = EB14B2A4AD93B772095E9947 /* BanuPoTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		17029B069927C1A906031F7F /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					1A1287BDAD5BB6370D3152F2 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 0413CF42890AF4B531FD99F8 /* Build configuration list for PBXProject "BanuPo" */;
+			developmentRegion = he;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				he,
+			);
+			mainGroup = 0928DB45DCD99A961CC336A6;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				33FFA1465128E6817119D01A /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 70C04DBB5A18E33F48DB69E3 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				1A1287BDAD5BB6370D3152F2 /* BanuPo */,
+				8351B35F531B41ED1BF59808 /* BanuPoTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		2905783FD89CDA8CF9160815 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F5FC0FB6397E2790A927E46A /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		6A889F6D6308E312BEBB9C96 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C8289985EEDEDD6D34322DA1 /* AddressIndex.swift in Sources */,
+				9BE17FFA82133E8BBD263606 /* BanuPoApp.swift in Sources */,
+				5BE285A5F44BCD389A5A0BA9 /* Cards.swift in Sources */,
+				C51231027D99A2A6BC1639C0 /* MapView.swift in Sources */,
+				82CE4B6D6135EECD2A45B358 /* Model.swift in Sources */,
+				EE0BB3EC7A7C0EB0EC7FD240 /* Speech.swift in Sources */,
+				D52B5C04DAC908103CFEA9C5 /* Store.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F078DD013B11695F87A2AA1B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C4511A5BD3B419CE89C28306 /* BanuPoTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		8BFD07AB63C81ED6C95A360C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1A1287BDAD5BB6370D3152F2 /* BanuPo */;
+			targetProxy = 7B111E76A694190959E00082 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		33CA7D76EC3EDFC9E58AEB89 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.omrie.BanuPoTests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BanuPo.app/BanuPo";
+			};
+			name = Release;
+		};
+		4B6E7AE0760C356B4F78CB58 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "BanuPo?";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "כדי שתוכלו להגיד את הכתובת בקול במקום להקליד.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "כדי להפוך את הכתובת שאמרתם לטקסט ולחפש אותה. הקול נשלח לזיהוי אצל אפל.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.omrie.banupo;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		B5AC8FF64D8AA9B8DEA5852B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		BBCF09BFC9956A517FD26E98 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		CB1C3A71B83D72CBACB0C0C9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "BanuPo?";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "כדי שתוכלו להגיד את הכתובת בקול במקום להקליד.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "כדי להפוך את הכתובת שאמרתם לטקסט ולחפש אותה. הקול נשלח לזיהוי אצל אפל.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.omrie.banupo;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		DA09F78E024C07AE5786D3E3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.omrie.BanuPoTests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/BanuPo.app/BanuPo";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0413CF42890AF4B531FD99F8 /* Build configuration list for PBXProject "BanuPo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B5AC8FF64D8AA9B8DEA5852B /* Debug */,
+				BBCF09BFC9956A517FD26E98 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		1D78D6622E6B3B2CF851CDC8 /* Build configuration list for PBXNativeTarget "BanuPoTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DA09F78E024C07AE5786D3E3 /* Debug */,
+				33CA7D76EC3EDFC9E58AEB89 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8E4204D03E96CB95CA1E884C /* Build configuration list for PBXNativeTarget "BanuPo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4B6E7AE0760C356B4F78CB58 /* Debug */,
+				CB1C3A71B83D72CBACB0C0C9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		33FFA1465128E6817119D01A /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/maplibre/maplibre-gl-native-distribution";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 6.8.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		CADE603BAB7143B055BC44F7 /* MapLibre */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 33FFA1465128E6817119D01A /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */;
+			productName = MapLibre;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 17029B069927C1A906031F7F /* Project object */;
+}
