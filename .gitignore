@@ -1,0 +1,4 @@
+ios/build.log
+ios/**/xcuserdata/
+ios/DerivedData/
+node_modules/

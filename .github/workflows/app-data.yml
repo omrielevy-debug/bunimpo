@@ -1,0 +1,33 @@
+# data/app.json and data/style-ios.json for the iPhone app, made with the website's own code (app.js),
+# after every daily data update and whenever the website's logic changes.
+name: App data
+on:
+  workflow_run:
+    workflows: ['Update Tel Aviv data', 'Read planning committee protocols']
+    types: [completed]
+  push:
+    paths: ['app.js', 'scripts/app-data.mjs', '.github/workflows/app-data.yml']
+  workflow_dispatch:
+concurrency:
+  group: data
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm i --no-save acorn@8 acorn-walk@8
+      - run: node scripts/app-data.mjs
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/app.json data/style-ios.json
+          git diff --cached --quiet && exit 0
+          git commit -m "App data $(date -u +%F)"
+          git pull --rebase origin main && git push
