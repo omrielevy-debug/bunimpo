@@ -1,0 +1,10 @@
+/* the iPhone app's own additions to the prototype (not used on the website) */
+html.app, html.app body { background: var(--land, #E3E6E2); }
+html.app * { -webkit-user-select: none; -webkit-touch-callout: none; }
+html.app input, html.app textarea { -webkit-user-select: text; }
+
+/* microphone inside the search box: ask for the address aloud */
+#mic { width: 40px; height: 40px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--acc); }
+#search:not(.open) #mic { display: none; }
+#mic.on { background: rgba(var(--accR), .14); animation: micPulse 1.2s ease-in-out infinite; }
+@keyframes micPulse { 50% { box-shadow: 0 0 0 7px rgba(var(--accR), .12); } }

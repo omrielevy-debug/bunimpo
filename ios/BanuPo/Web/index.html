@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="he" dir="rtl" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E2DDD3">
+<title>BanuPo?</title>
+<link href="vendor/heebo.css" rel="stylesheet">
+<link href="vendor/maplibre-gl.css" rel="stylesheet">
+<link href="style.css" rel="stylesheet">
+<link href="ios.css" rel="stylesheet">
+</head>
+<body>
+<div id="phone" data-pal="t">
+  <div id="map"></div>
+  <div id="night"></div>
+
+  <!-- opening -->
+  <div id="intro">
+    <div class="fade"></div>
+    <h1 dir="ltr" aria-label="BanuPo?">BanuPo<svg class="q" viewBox="0 0 26 32" aria-hidden="true"><rect x="0" y="1" width="4" height="5" fill="currentColor"/><rect x="4.6" y="1.6" width="19" height="4" fill="none" stroke="currentColor" stroke-width="1.1"/><polyline points="4.6,5.6 7,1.6 9.4,5.6 11.8,1.6 14.2,5.6 16.6,1.6 19,5.6 21.4,1.6 23.6,5.6" fill="none" stroke="currentColor" stroke-width=".8"/><path d="M8 5.6V11M22 5.6V12.4L14 17.4V24.4" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="miter"/><line x1="14" y1="24.4" x2="14" y2="26.6" stroke="currentColor" stroke-width=".9"/><rect class="qw" x="11" y="26.6" width="6" height="4.6" rx=".8"/></svg></h1>
+  </div>
+
+  <!-- top bar -->
+  <div id="top">
+    <span><button id="backHome" class="glass" hidden></button></span>
+    <span class="grp">
+      <span class="cityw">
+        <button id="cityBtn" class="round glass city" aria-label="בחירת עיר: תל אביב-יפו" aria-haspopup="true">
+          <svg width="18" height="14" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 17V9h5v8M7 17V3h6v14M13 17V7h5v10M18 17v-6h4v6M1 17h22"/></svg>
+          <b>ת״א</b>
+        </button>
+        <span id="cityList" class="glass" hidden>
+          <button class="on" data-city="tlv">תל אביב-יפו</button>
+          <button data-city="jlm">ירושלים <small>בקרוב</small></button>
+        </span>
+      </span>
+    </span>
+  </div>
+
+  <!-- zoom controls -->
+  <div id="ctl">
+    <button class="sq glass" id="zin" aria-label="התקרבות">+</button>
+    <button class="sq glass" id="zout" aria-label="התרחקות">−</button>
+    <button class="info glass" id="infoBtn" aria-label="מקורות ומידע">i</button>
+  </div>
+
+  <!-- icon tray next to search (only after an address) -->
+  <div id="tray" class="glass" hidden dir="ltr"></div>
+  <div id="coach" class="glass" hidden>לחצו על אייקון כדי לראות מה בונים כאן</div>
+
+  <!-- search: open at start; after a search it shrinks into a circle -->
+  <div id="search" class="mid" dir="ltr">
+    <span id="radar" aria-hidden="true"></span>
+    <div id="sugg" class="glass" dir="rtl" hidden role="listbox" aria-label="הצעות כתובת"></div>
+    <form id="sform" class="glass" autocomplete="off" dir="rtl">
+      <span class="qw"><input id="q" type="search" placeholder="רחוב ומספר בית" aria-label="כתובת" enterkeyhint="search"><span id="ghost" hidden aria-hidden="true"></span></span>
+      <button type="submit" class="go" aria-label="חיפוש"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+    </form>
+  </div>
+
+  <!-- card: joined to its icon in the tray by a small tip -->
+  <div id="deck" hidden>
+    <div id="grip" aria-label="גרירה לשינוי גובה, גרירה למטה למזעור"><i></i></div>
+    <div class="dhead"><b id="dtitle"></b></div>
+    <div id="body" class="card"></div>
+  </div>
+  <div id="tip" hidden></div>
+
+  <!-- street level -->
+  <button id="exitStreet" class="glass" hidden>חזרה למפה</button>
+
+  <!-- overlays -->
+  <div id="sheet" hidden><div class="sbox glass" id="sbox"></div></div>
+  <div id="toast" hidden></div>
+  <div id="status"></div>
+</div>
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/suncalc.js"></script>
+<script src="app.js"></script>
+<script src="ios.js"></script>
+</body>
+</html>

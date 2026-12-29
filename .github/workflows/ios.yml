@@ -1,9 +1,10 @@
 # Builds the iPhone app on a Mac, runs its tests and the code-style check, and keeps a ready
 # Xcode project (BanuPo.xcodeproj) in the repo so it opens straight in Xcode.
+# The app runs the website's own code: every change to index.html, app.js or style.css is copied into it here.
 name: iOS app
 on:
   push:
-    paths: ['ios/**', '.github/workflows/ios.yml']
+    paths: ['ios/**', 'index.html', 'app.js', 'style.css', 'scripts/ios-web.mjs', '.github/workflows/ios.yml']
   workflow_dispatch:
 concurrency:
   group: ios
@@ -16,6 +17,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: Copy the website into the app
+        run: node scripts/ios-web.mjs
       - name: Tools
         run: brew install xcodegen swiftlint
       - name: Make the Xcode project
@@ -32,8 +35,28 @@ jobs:
           DEV=$(xcrun simctl list devices available | grep -Eo 'iPhone [0-9]+( Pro)? \(' | head -1 | sed 's/ ($//')
           echo "simulator: $DEV"
           xcodebuild -project BanuPo.xcodeproj -scheme BanuPo -destination "platform=iOS Simulator,name=$DEV" \
-            -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO test | tee build.log | grep -E "error:|warning: .*BanuPo/|Test Suite|Executed|BUILD|TEST" || true
+            -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO -only-testing:BanuPoTests test | tee build.log | grep -E "error:|warning: .*BanuPo/|Test Suite|Executed|BUILD|TEST" || true
           grep -q "TEST SUCCEEDED\|\*\* TEST SUCCEEDED \*\*" build.log
+      - name: Screenshots from the simulator
+        if: success()
+        continue-on-error: true
+        working-directory: ios
+        run: |
+          DEV=$(xcrun simctl list devices available | grep -Eo 'iPhone [0-9]+( Pro)? \(' | head -1 | sed 's/ ($//')
+          xcodebuild -project BanuPo.xcodeproj -scheme BanuPo -destination "platform=iOS Simulator,name=$DEV" \
+            CODE_SIGNING_ALLOWED=NO -only-testing:BanuPoUITests -resultBundlePath shots.xcresult test > ui.log 2>&1 || true
+          mkdir -p shots
+          xcrun xcresulttool export attachments --path shots.xcresult --output-path shots || true
+          ls -la shots
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: |
+            ios/shots
+            ios/ui.log
+          if-no-files-found: ignore
       - name: Upload the build log
         if: always()
         uses: actions/upload-artifact@v4
@@ -46,6 +69,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f ios/BanuPo.xcodeproj
+          git add -f ios/BanuPo.xcodeproj ios/BanuPo/Web
           git diff --cached --quiet || git commit -m "iOS: update Xcode project [skip ci]"
           git pull --rebase origin main && git push

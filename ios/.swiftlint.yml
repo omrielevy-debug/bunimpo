@@ -1,6 +1,7 @@
 included:
   - BanuPo
   - BanuPoTests
+  - BanuPoUITests
 disabled_rules:
   - line_length
   - identifier_name

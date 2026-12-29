@@ -4,23 +4,23 @@ options:
   deploymentTarget:
     iOS: "17.0"
   developmentLanguage: he
-packages:
-  MapLibre:
-    url: https://github.com/maplibre/maplibre-gl-native-distribution
-    from: 6.8.0
 targets:
   BanuPo:
     type: application
     platform: iOS
     sources:
-      - BanuPo
-    dependencies:
-      - package: MapLibre
+      - path: BanuPo
+        excludes:
+          - "Web/**"
+      # the prototype's own code, copied from the website by scripts/ios-web.mjs
+      - path: BanuPo/Web
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.omrie.banupo
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.2.0"
+        CURRENT_PROJECT_VERSION: "2"
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "5.0"
         CODE_SIGN_STYLE: Automatic
@@ -44,6 +44,17 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: "5.0"
+  BanuPoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - BanuPoUITests
+    dependencies:
+      - target: BanuPo
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
 schemes:
   BanuPo:
     build:
@@ -55,3 +66,4 @@ schemes:
       config: Debug
       targets:
         - BanuPoTests
+        - BanuPoUITests

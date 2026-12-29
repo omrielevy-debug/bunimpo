@@ -1,68 +1,61 @@
-import XCTest
 @testable import BanuPo
+import XCTest
 
-final class AddressTests: XCTestCase {
-    private func index() throws -> AddressIndex {
-        let json = """
-        {"streets":["דיזנגוף","רחוב אחד העם","שדרות רוטשילד"],
-         "a":[[0,100,null,34.774,32.078],[0,100,"א",34.7741,32.0781],[0,102,null,34.7742,32.0782],[0,10,null,34.77,32.07],
-              [1,51,null,34.775,32.064],[2,37,null,34.776,32.063]]}
-        """
-        let f = try JSONDecoder().decode(AddressFile.self, from: Data(json.utf8))
-        return AddressIndex(file: f)
+final class BanuPoTests: XCTestCase {
+
+    // MARK: what was said → what is searched
+
+    func testVoiceTextCleansDictation() {
+        XCTAssertEqual(VoiceText.clean("דיזנגוף 50."), "דיזנגוף 50")
+        XCTAssertEqual(VoiceText.clean("בן\u{05BE}יהודה 12"), "בן יהודה 12")
+        XCTAssertEqual(VoiceText.clean("\u{200F}אבן גבירול 30\u{200F}"), "אבן גבירול 30")
+        XCTAssertEqual(VoiceText.clean("ברחוב דיזנגוף 50 בתל אביב"), "רחוב דיזנגוף 50")
+        XCTAssertEqual(VoiceText.clean("שלמה המלך 5 תל אביב יפו"), "שלמה המלך 5")
+        XCTAssertEqual(VoiceText.clean("הכתובת שלי היא שינקין 8"), "שינקין 8")
+        XCTAssertEqual(VoiceText.clean("קינג ג'ורג' 20"), "קינג ג'ורג' 20")
+        XCTAssertEqual(VoiceText.clean("  ארלוזורוב ,  17 "), "ארלוזורוב 17")
     }
 
-    func testNormStreet() {
-        XCTAssertEqual(AddressIndex.normSt("רחוב אחד העם"), "אחדהעם")
-        XCTAssertEqual(AddressIndex.normSt("שד' רוטשילד"), "רוטשילד")
-        XCTAssertEqual(AddressIndex.normSt("בן-יהודה"), "בןיהודה")
+    func testVoiceTextNumberWords() {
+        XCTAssertEqual(VoiceText.clean("דיזנגוף חמישים"), "דיזנגוף 50")
+        XCTAssertEqual(VoiceText.clean("אלנבי מאה עשרים ושלוש"), "אלנבי 123")
+        XCTAssertEqual(VoiceText.clean("הרצל שבע עשרה"), "הרצל 17")
+        XCTAssertEqual(VoiceText.clean("יפת שלוש מאות"), "יפת 300")
+        XCTAssertEqual(VoiceText.clean("מאה שערים"), "מאה שערים")      // a street's name, not a number
+        XCTAssertEqual(VoiceText.clean("חמישים"), "חמישים")            // no street before it: unchanged
     }
 
-    func testParse() {
-        let p = AddressIndex.parseQ("דיזנגוף 100א")
-        XCTAssertEqual(p.st, "דיזנגוף")
-        XCTAssertEqual(p.num, "100א")
-        XCTAssertNil(AddressIndex.parseQ("דיזנגוף").num)
-        XCTAssertEqual(AddressIndex.parseQ("דיזנגוף 100 תל אביב").st, "דיזנגוף")
-        XCTAssertEqual(AddressIndex.parseQ("דיזנגוף 100, תל אביב-יפו").num, "100")
-        XCTAssertEqual(AddressIndex.parseQ("דרך יפו").st, "דרך יפו")
+    // MARK: the app's copy of the website
+
+    func testPathsStayInsideTheCopy() {
+        let root = URL(fileURLWithPath: "/tmp/Web", isDirectory: true)
+        XCTAssertEqual(AppScheme.localFile(root: root, path: "/index.html")?.path, "/tmp/Web/index.html")
+        XCTAssertEqual(AppScheme.localFile(root: root, path: "/")?.path, "/tmp/Web/index.html")
+        XCTAssertEqual(AppScheme.localFile(root: root, path: "/vendor/maplibre-gl.js")?.path, "/tmp/Web/vendor/maplibre-gl.js")
+        XCTAssertNil(AppScheme.localFile(root: root, path: "/../etc/passwd"))
+        XCTAssertNil(AppScheme.localFile(root: root, path: "/%2e%2e/secret"))
+        XCTAssertTrue(AppScheme.isData("/data/projects.json"))
+        XCTAssertFalse(AppScheme.isData("/app.js"))
+        XCTAssertEqual(AppScheme.mime("js"), "text/javascript; charset=utf-8")
+        XCTAssertEqual(AppScheme.mime("geojson"), "application/json; charset=utf-8")
     }
 
-    func testSuggestAndResolve() throws {
-        let ix = try index()
-        XCTAssertEqual(ix.suggest("דיזנ 10").first?.label, "דיזנגוף 10")
-        XCTAssertEqual(ix.suggest("דיזנגוף 100").map(\.label).prefix(2), ["דיזנגוף 100", "דיזנגוף 100א"])
-        XCTAssertEqual(ix.resolve("אחד העם 51"), .found(Suggestion(label: "רחוב אחד העם 51", lon: 34.775, lat: 32.064, full: true, row: 4)))
-        if case .alternatives(let a) = ix.resolve("דיזנגוף 98") { XCTAssertEqual(a.first?.label, "דיזנגוף 100") } else { XCTFail("expected nearby numbers") }
-        if case .street = ix.resolve("רוטשילד") {} else { XCTFail("expected a street") }
-        XCTAssertEqual(ix.resolve("רחוב שלא קיים 5"), .none)
-    }
-}
-
-final class WordsTests: XCTestCase {
-    func testDistance() {
-        XCTAssertEqual(Geo.fmtM(143), "140 מ׳")
-        XCTAssertEqual(Geo.fmtM(2460), "2.5 ק״מ")
-        let d = Geo.dist((34.774, 32.078), (34.775, 32.078))
-        XCTAssertEqual(d, 94.3, accuracy: 1)
+    func testWebsiteIsInsideTheApp() throws {
+        let web = Bundle.main.bundleURL.appendingPathComponent("Web")
+        let html = try String(contentsOf: web.appendingPathComponent("index.html"), encoding: .utf8)
+        XCTAssertTrue(html.contains("vendor/maplibre-gl.js"))
+        XCTAssertTrue(html.contains("ios.js"))
+        XCTAssertFalse(html.contains("unpkg.com"))
+        XCTAssertFalse(html.contains("fonts.googleapis"))
+        let js = try String(contentsOf: web.appendingPathComponent("app.js"), encoding: .utf8)
+        XCTAssertFalse(js.contains("unpkg.com"))
+        for f in ["style.css", "ios.css", "ios.js", "vendor/maplibre-gl.css", "vendor/suncalc.js", "vendor/mapbox-gl-rtl-text.js", "vendor/heebo.css"] {
+            XCTAssertTrue(FileManager.default.fileExists(atPath: web.appendingPathComponent(f).path), f)
+        }
     }
 
-    func testTint() {
-        XCTAssertEqual(Pal.tint("#E0A800", 1), "#E0A800")
-        XCTAssertEqual(Pal.tint("#E0A800", 0), "#FFFFFF")
-    }
-
-    func testAppDataDecodes() throws {
-        let json = """
-        {"v":1,"updated":"2026-12-29T03:00:00.000Z","feats":[{"id":"p1","c":[34.77,32.07],"kind":"permit","ty":"tama","lv":0,
-          "kind_t":"תמ״א 38 · תוספת קומות וחיזוק","stage":"הוגשה בקשה להיתר","stage_t":"הוגשה בקשה להיתר: להוסיף קומות ולחזק את הבניין (תמ״א 38)",
-          "short_addr":"דיזנגוף 100","track":0,"est":{"t":"2029–2031","guess":true},"details":[{"t":"יתווספו 2.5 קומות","n":"חצי קומה היא קומת גג קטנה יותר"}]}],
-         "plans":[],"sigs":[{"i":3,"top":{"line":"הוגשה בקשה להיתר.","src":"לפי עיריית תל אביב-יפו","d":"5.2025","url":null}}],"addr":[[0,0,-1,0]]}
-        """
-        let dec = JSONDecoder(); dec.keyDecodingStrategy = .convertFromSnakeCase
-        let a = try dec.decode(AppData.self, from: Data(json.utf8))
-        XCTAssertEqual(a.feats.first?.kindT, "תמ״א 38 · תוספת קומות וחיזוק")
-        XCTAssertEqual(a.feats.first?.details?.first?.n, "חצי קומה היא קומת גג קטנה יותר")
-        XCTAssertEqual(a.sigs.first?.i, 3)
+    func testJavaScriptStringsAreSafe() {
+        XCTAssertEqual(Bridge.lit("דיזנגוף 50"), "\"דיזנגוף 50\"")
+        XCTAssertEqual(Bridge.lit("a'b\"c\n"), "\"a'b\\\"c\\n\"")
     }
 }
