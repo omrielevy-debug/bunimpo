@@ -51,6 +51,17 @@
                ReferencedContainer = "container:BanuPo.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "F836D3AFBA8BFB2DB9F8BF61"
+               BuildableName = "BanuPoUITests.xctest"
+               BlueprintName = "BanuPoUITests"
+               ReferencedContainer = "container:BanuPo.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

@@ -7,19 +7,25 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		5BE285A5F44BCD389A5A0BA9 /* Cards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FA8CD8B47D82D731A88D3C4 /* Cards.swift */; };
-		82CE4B6D6135EECD2A45B358 /* Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = B327E1A72A6ACCBBB9685B09 /* Model.swift */; };
+		416139B5522B0E02212DD28E /* VoiceText.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEC1300959E32873A6CDE4B4 /* VoiceText.swift */; };
+		453F91642BFCC9D5019C7C24 /* WebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C462D91F56DD7BE9B8C7E00 /* WebView.swift */; };
+		47794609BE0A29FF9CD496CC /* BanuPoUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A641693DBC6351513A237A9 /* BanuPoUITests.swift */; };
+		7A038816873404736B2AEF74 /* AppScheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22336EFC803314D96D653290 /* AppScheme.swift */; };
 		9BE17FFA82133E8BBD263606 /* BanuPoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9148CA37A0CAEF2CD64CBF34 /* BanuPoApp.swift */; };
 		C4511A5BD3B419CE89C28306 /* BanuPoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2062202EFCBA87A29B1C8A8F /* BanuPoTests.swift */; };
-		C51231027D99A2A6BC1639C0 /* MapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61BA6C85F8C3952F29BB0589 /* MapView.swift */; };
-		C8289985EEDEDD6D34322DA1 /* AddressIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0C069FC295E216DEBF281BC /* AddressIndex.swift */; };
-		CBE8BEBA24400EDF7B3230B9 /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = CADE603BAB7143B055BC44F7 /* MapLibre */; };
-		D52B5C04DAC908103CFEA9C5 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 948127AF4BDF1E52736EF08F /* Store.swift */; };
+		D83D868CC43009A7349CA88C /* Web in Resources */ = {isa = PBXBuildFile; fileRef = 040447F6E7D809504811B878 /* Web */; };
 		EE0BB3EC7A7C0EB0EC7FD240 /* Speech.swift in Sources */ = {isa = PBXBuildFile; fileRef = D270D96052328837DE781484 /* Speech.swift */; };
 		F5FC0FB6397E2790A927E46A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 62C122A05452C2D5DE3E89F3 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		09495077729050E759175EE0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 17029B069927C1A906031F7F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1A1287BDAD5BB6370D3152F2;
+			remoteInfo = BanuPo;
+		};
 		7B111E76A694190959E00082 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 17029B069927C1A906031F7F /* Project object */;
@@ -30,36 +36,28 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		040447F6E7D809504811B878 /* Web */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Web; path = BanuPo/Web; sourceTree = SOURCE_ROOT; };
 		078F33F87CCFCD0A5F6C5B57 /* BanuPo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = BanuPo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0A641693DBC6351513A237A9 /* BanuPoUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BanuPoUITests.swift; sourceTree = "<group>"; };
+		0C462D91F56DD7BE9B8C7E00 /* WebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebView.swift; sourceTree = "<group>"; };
 		2062202EFCBA87A29B1C8A8F /* BanuPoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BanuPoTests.swift; sourceTree = "<group>"; };
-		3FA8CD8B47D82D731A88D3C4 /* Cards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cards.swift; sourceTree = "<group>"; };
-		61BA6C85F8C3952F29BB0589 /* MapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapView.swift; sourceTree = "<group>"; };
+		22336EFC803314D96D653290 /* AppScheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppScheme.swift; sourceTree = "<group>"; };
+		5466AB976104296433E31B41 /* BanuPoUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = BanuPoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		62C122A05452C2D5DE3E89F3 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		9148CA37A0CAEF2CD64CBF34 /* BanuPoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BanuPoApp.swift; sourceTree = "<group>"; };
-		948127AF4BDF1E52736EF08F /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
-		B327E1A72A6ACCBBB9685B09 /* Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Model.swift; sourceTree = "<group>"; };
+		BEC1300959E32873A6CDE4B4 /* VoiceText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceText.swift; sourceTree = "<group>"; };
 		D270D96052328837DE781484 /* Speech.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Speech.swift; sourceTree = "<group>"; };
-		E0C069FC295E216DEBF281BC /* AddressIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddressIndex.swift; sourceTree = "<group>"; };
 		EB14B2A4AD93B772095E9947 /* BanuPoTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = BanuPoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
-
-/* Begin PBXFrameworksBuildPhase section */
-		230C793D6BBAA061ECFBB45C /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				CBE8BEBA24400EDF7B3230B9 /* MapLibre in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		0928DB45DCD99A961CC336A6 = {
 			isa = PBXGroup;
 			children = (
+				040447F6E7D809504811B878 /* Web */,
 				AB2C899064DD71C379A57BE2 /* BanuPo */,
 				A17DBA53787AD3944E03C137 /* BanuPoTests */,
+				9748589922D3AAB7F385D4F7 /* BanuPoUITests */,
 				70C04DBB5A18E33F48DB69E3 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -69,8 +67,17 @@
 			children = (
 				078F33F87CCFCD0A5F6C5B57 /* BanuPo.app */,
 				EB14B2A4AD93B772095E9947 /* BanuPoTests.xctest */,
+				5466AB976104296433E31B41 /* BanuPoUITests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		9748589922D3AAB7F385D4F7 /* BanuPoUITests */ = {
+			isa = PBXGroup;
+			children = (
+				0A641693DBC6351513A237A9 /* BanuPoUITests.swift */,
+			);
+			path = BanuPoUITests;
 			sourceTree = "<group>";
 		};
 		A17DBA53787AD3944E03C137 /* BanuPoTests */ = {
@@ -84,14 +91,12 @@
 		AB2C899064DD71C379A57BE2 /* BanuPo */ = {
 			isa = PBXGroup;
 			children = (
-				E0C069FC295E216DEBF281BC /* AddressIndex.swift */,
+				22336EFC803314D96D653290 /* AppScheme.swift */,
 				62C122A05452C2D5DE3E89F3 /* Assets.xcassets */,
 				9148CA37A0CAEF2CD64CBF34 /* BanuPoApp.swift */,
-				3FA8CD8B47D82D731A88D3C4 /* Cards.swift */,
-				61BA6C85F8C3952F29BB0589 /* MapView.swift */,
-				B327E1A72A6ACCBBB9685B09 /* Model.swift */,
 				D270D96052328837DE781484 /* Speech.swift */,
-				948127AF4BDF1E52736EF08F /* Store.swift */,
+				BEC1300959E32873A6CDE4B4 /* VoiceText.swift */,
+				0C462D91F56DD7BE9B8C7E00 /* WebView.swift */,
 			);
 			path = BanuPo;
 			sourceTree = "<group>";
@@ -105,7 +110,6 @@
 			buildPhases = (
 				6A889F6D6308E312BEBB9C96 /* Sources */,
 				2905783FD89CDA8CF9160815 /* Resources */,
-				230C793D6BBAA061ECFBB45C /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -113,7 +117,6 @@
 			);
 			name = BanuPo;
 			packageProductDependencies = (
-				CADE603BAB7143B055BC44F7 /* MapLibre */,
 			);
 			productName = BanuPo;
 			productReference = 078F33F87CCFCD0A5F6C5B57 /* BanuPo.app */;
@@ -137,6 +140,24 @@
 			productReference = EB14B2A4AD93B772095E9947 /* BanuPoTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		F836D3AFBA8BFB2DB9F8BF61 /* BanuPoUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4BD49699DDB1D4270E190C26 /* Build configuration list for PBXNativeTarget "BanuPoUITests" */;
+			buildPhases = (
+				97437F5EA9B4F80028EAAFBA /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				CFCC86789B49AEFE101FC371 /* PBXTargetDependency */,
+			);
+			name = BanuPoUITests;
+			packageProductDependencies = (
+			);
+			productName = BanuPoUITests;
+			productReference = 5466AB976104296433E31B41 /* BanuPoUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -149,6 +170,9 @@
 					1A1287BDAD5BB6370D3152F2 = {
 						ProvisioningStyle = Automatic;
 					};
+					F836D3AFBA8BFB2DB9F8BF61 = {
+						TestTargetID = 1A1287BDAD5BB6370D3152F2;
+					};
 				};
 			};
 			buildConfigurationList = 0413CF42890AF4B531FD99F8 /* Build configuration list for PBXProject "BanuPo" */;
@@ -160,9 +184,6 @@
 			);
 			mainGroup = 0928DB45DCD99A961CC336A6;
 			minimizedProjectReferenceProxies = 1;
-			packageReferences = (
-				33FFA1465128E6817119D01A /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */,
-			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 70C04DBB5A18E33F48DB69E3 /* Products */;
 			projectDirPath = "";
@@ -170,6 +191,7 @@
 			targets = (
 				1A1287BDAD5BB6370D3152F2 /* BanuPo */,
 				8351B35F531B41ED1BF59808 /* BanuPoTests */,
+				F836D3AFBA8BFB2DB9F8BF61 /* BanuPoUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -180,6 +202,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F5FC0FB6397E2790A927E46A /* Assets.xcassets in Resources */,
+				D83D868CC43009A7349CA88C /* Web in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -190,13 +213,19 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				C8289985EEDEDD6D34322DA1 /* AddressIndex.swift in Sources */,
+				7A038816873404736B2AEF74 /* AppScheme.swift in Sources */,
 				9BE17FFA82133E8BBD263606 /* BanuPoApp.swift in Sources */,
-				5BE285A5F44BCD389A5A0BA9 /* Cards.swift in Sources */,
-				C51231027D99A2A6BC1639C0 /* MapView.swift in Sources */,
-				82CE4B6D6135EECD2A45B358 /* Model.swift in Sources */,
 				EE0BB3EC7A7C0EB0EC7FD240 /* Speech.swift in Sources */,
-				D52B5C04DAC908103CFEA9C5 /* Store.swift in Sources */,
+				416139B5522B0E02212DD28E /* VoiceText.swift in Sources */,
+				453F91642BFCC9D5019C7C24 /* WebView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		97437F5EA9B4F80028EAAFBA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				47794609BE0A29FF9CD496CC /* BanuPoUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -215,6 +244,11 @@
 			isa = PBXTargetDependency;
 			target = 1A1287BDAD5BB6370D3152F2 /* BanuPo */;
 			targetProxy = 7B111E76A694190959E00082 /* PBXContainerItemProxy */;
+		};
+		CFCC86789B49AEFE101FC371 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1A1287BDAD5BB6370D3152F2 /* BanuPo */;
+			targetProxy = 09495077729050E759175EE0 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -237,13 +271,31 @@
 			};
 			name = Release;
 		};
+		3AD4E09E3A0A037D748D5FBF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.omrie.BanuPoUITests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = BanuPo;
+			};
+			name = Debug;
+		};
 		4B6E7AE0760C356B4F78CB58 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "BanuPo?";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
@@ -256,7 +308,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.omrie.banupo;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
@@ -383,13 +435,31 @@
 			};
 			name = Release;
 		};
+		BFE0786FBAD4DC42CE4E8CE3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.omrie.BanuPoUITests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = BanuPo;
+			};
+			name = Release;
+		};
 		CB1C3A71B83D72CBACB0C0C9 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "BanuPo?";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
@@ -402,7 +472,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.omrie.banupo;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
@@ -449,6 +519,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
+		4BD49699DDB1D4270E190C26 /* Build configuration list for PBXNativeTarget "BanuPoUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3AD4E09E3A0A037D748D5FBF /* Debug */,
+				BFE0786FBAD4DC42CE4E8CE3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		8E4204D03E96CB95CA1E884C /* Build configuration list for PBXNativeTarget "BanuPo" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -459,25 +538,6 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
-
-/* Begin XCRemoteSwiftPackageReference section */
-		33FFA1465128E6817119D01A /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/maplibre/maplibre-gl-native-distribution";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 6.8.0;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		CADE603BAB7143B055BC44F7 /* MapLibre */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 33FFA1465128E6817119D01A /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */;
-			productName = MapLibre;
-		};
-/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 17029B069927C1A906031F7F /* Project object */;
 }
