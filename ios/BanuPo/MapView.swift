@@ -49,7 +49,7 @@ struct MapView: UIViewRepresentable {
 
         // MARK: layers (same rules as the website's map)
 
-        private func expr(_ json: Any) -> NSExpression { NSExpression(mlnJSONObject: json) }
+        private func expr(_ json: Any) -> NSExpression { NSExpression(mglJSONObject: json) }
 
         private func addLayers(_ style: MLNStyle) {
             let empty = MLNShapeCollectionFeature(shapes: [])
