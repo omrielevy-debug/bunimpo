@@ -34,6 +34,7 @@ final class Voice: NSObject, ObservableObject {
     /// ask the question aloud, then listen; `done` gets the text that was said
     func ask(_ done: @escaping (String) -> Void) {
         onDone = done
+        state = .idle   // so a second refusal is shown again
         Task {
             guard await requestPermissions() else { return }
             stop()
@@ -89,7 +90,9 @@ final class Voice: NSObject, ObservableObject {
 
     private func armSilence(after s: TimeInterval) {
         silence?.invalidate()
-        silence = Timer.scheduledTimer(withTimeInterval: s, repeats: false) { [weak self] _ in Task { @MainActor in self?.finish() } }
+        let t = Timer(timeInterval: s, repeats: false) { [weak self] _ in Task { @MainActor in self?.finish() } }
+        RunLoop.main.add(t, forMode: .common)   // keeps counting while the map is being dragged
+        silence = t
     }
 
     private func finish() {

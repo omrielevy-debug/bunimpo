@@ -14,6 +14,12 @@ final class BanuPoTests: XCTestCase {
         XCTAssertEqual(VoiceText.clean("הכתובת שלי היא שינקין 8"), "שינקין 8")
         XCTAssertEqual(VoiceText.clean("קינג ג'ורג' 20"), "קינג ג'ורג' 20")
         XCTAssertEqual(VoiceText.clean("  ארלוזורוב ,  17 "), "ארלוזורוב 17")
+        XCTAssertEqual(VoiceText.clean("אני גר בדיזנגוף 50"), "דיזנגוף 50")
+        XCTAssertEqual(VoiceText.clean("אני גרה בבלפור 5"), "בלפור 5")
+        XCTAssertEqual(VoiceText.clean("בלפור 5"), "בלפור 5")
+        XCTAssertEqual(VoiceText.clean("דרך יפו 30 ביפו"), "דרך יפו 30")
+        XCTAssertEqual(VoiceText.clean("דרך יפו"), "דרך יפו")
+        XCTAssertEqual(VoiceText.clean("דיזנגוף חמישים תל אביב"), "דיזנגוף 50")
     }
 
     func testVoiceTextNumberWords() {

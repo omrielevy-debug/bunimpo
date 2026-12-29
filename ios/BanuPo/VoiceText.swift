@@ -13,13 +13,30 @@ enum VoiceText {
         // punctuation that is not part of a street's name (geresh stays: ז'בוטינסקי)
         t = t.replacingOccurrences(of: "[.,!?;:…]", with: " ", options: .regularExpression)
         t = squeeze(t)
-        // "הכתובת שלי היא …", "אני גר ב…"
-        t = t.replacingOccurrences(of: #"^(הכתובת( שלי| שלנו)?( היא| זה)?|אני גרה?|אנחנו גרים)\s+"#, with: "", options: .regularExpression)
+        // "הכתובת שלי היא …"; "אני גר בדיזנגוף 50" → "דיזנגוף 50"
+        t = t.replacingOccurrences(of: #"^(הכתובת( שלי| שלנו)?( היא| זה)?)\s+"#, with: "", options: .regularExpression)
+        let lives = t.replacingOccurrences(of: #"^(אני גרה?|אנחנו גרים)\s+"#, with: "", options: .regularExpression)
+        if lives != t {
+            t = lives
+            if t.hasPrefix("ב"), t.split(separator: " ").first.map({ $0.count > 2 }) == true { t.removeFirst() }
+        }
         t = t.replacingOccurrences(of: #"^ב(רחוב|רח'|שדרות|שד')\s"#, with: "$1 ", options: .regularExpression)
-        // the city's name after the address
-        t = t.replacingOccurrences(of: #"\s+(ב|ל)?(תל אביב( יפו)?|יפו)$"#, with: "", options: .regularExpression)
-        t = squeeze(t)
-        return numberWords(t)
+        return withoutCity(numberWords(withoutCity(squeeze(t))))
+    }
+
+    /// the city's name after the house number ("דיזנגוף 50 תל אביב"); "דרך יפו" keeps its name
+    private static func withoutCity(_ s: String) -> String {
+        var w = s.split(separator: " ").map(String.init)
+        for city in [["תל", "אביב", "יפו"], ["תל", "אביב"], ["יפו"]] where w.count > city.count {
+            var tail = Array(w.suffix(city.count))
+            if let f = tail.first, f.count > city[0].count, f.hasPrefix("ב") || f.hasPrefix("ל") { tail[0].removeFirst() }
+            guard tail == city else { continue }
+            let before = w[w.count - city.count - 1]
+            guard before.range(of: #"\d"#, options: .regularExpression) != nil || value(before) != nil else { continue }
+            w.removeLast(city.count)
+            return w.joined(separator: " ")
+        }
+        return s
     }
 
     private static func squeeze(_ s: String) -> String {

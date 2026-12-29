@@ -72,19 +72,23 @@ final class AppScheme: NSObject, WKURLSchemeHandler {
     private func fetchData(url: URL, task: WKURLSchemeTask) {
         let name = url.lastPathComponent
         let remote = Self.site.appendingPathComponent("data").appendingPathComponent(name)
-        let saved = cacheDir.appendingPathComponent(name)
-        var req = URLRequest(url: remote, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
-        req.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+        let saved = cacheDir.appendingPathComponent(name), tagFile = cacheDir.appendingPathComponent(name + ".etag")
+        let hasCopy = FileManager.default.fileExists(atPath: saved.path)
+        // with a saved copy: ask only whether it changed, and do not wait long on a weak signal
+        var req = URLRequest(url: remote, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: hasCopy ? 6 : 20)
+        if hasCopy, let tag = try? String(contentsOf: tagFile, encoding: .utf8) { req.setValue(tag, forHTTPHeaderField: "If-None-Match") }
         session.dataTask(with: req) { [weak self] data, resp, _ in
-            let ok = (resp as? HTTPURLResponse)?.statusCode == 200
+            let http = resp as? HTTPURLResponse
             DispatchQueue.main.async {
                 guard let self else { return }
-                if ok, let data {
+                if http?.statusCode == 200, let data {
                     try? FileManager.default.createDirectory(at: self.cacheDir, withIntermediateDirectories: true)
                     try? data.write(to: saved, options: .atomic)
+                    if let tag = http?.value(forHTTPHeaderField: "ETag") { try? tag.write(to: tagFile, atomically: true, encoding: .utf8) }
                     self.respond(task, url: url, status: 200, data: data, mime: Self.mime(saved.pathExtension))
                 } else if let old = try? Data(contentsOf: saved) {
-                    self.respond(task, url: url, status: 200, data: old, mime: Self.mime(saved.pathExtension))   // no internet: the last saved copy
+                    // not changed (304), or no internet: the saved copy
+                    self.respond(task, url: url, status: 200, data: old, mime: Self.mime(saved.pathExtension))
                 } else {
                     self.respond(task, url: url, status: 404, data: Data(), mime: "text/plain")
                 }

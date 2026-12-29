@@ -45,9 +45,16 @@ jobs:
           DEV=$(xcrun simctl list devices available | grep -Eo 'iPhone [0-9]+( Pro)? \(' | head -1 | sed 's/ ($//')
           xcodebuild -project BanuPo.xcodeproj -scheme BanuPo -destination "platform=iOS Simulator,name=$DEV" \
             CODE_SIGNING_ALLOWED=NO -only-testing:BanuPoUITests -resultBundlePath shots.xcresult test > ui.log 2>&1 || true
+          grep -E "error:|Test Case|failed|XCTAssert|Testing failed" ui.log | tail -40 || true
           mkdir -p shots
           xcrun xcresulttool export attachments --path shots.xcresult --output-path shots || true
           ls -la shots
+          # keep the pictures on a side branch (not main) so they can be looked at without downloading
+          if ls shots/*.png >/dev/null 2>&1; then
+            cd shots && git init -q && git checkout -q -b ci-screens && git add . \
+              && git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "screenshots ${GITHUB_SHA::7}" \
+              && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-screens
+          fi
       - name: Upload the screenshots
         if: always()
         uses: actions/upload-artifact@v4

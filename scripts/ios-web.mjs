@@ -22,7 +22,9 @@ html = swap(html, '<link href="style.css" rel="stylesheet">', '<link href="style
 html = swap(html, '<script src="app.js"></script>', '<script src="app.js"></script>\n<script src="ios.js"></script>', 'index.html');
 
 let js = await read('app.js');
-js = swap(js, "'https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js'", "new URL('vendor/mapbox-gl-rtl-text.js', location.href).href", 'app.js');
+// the Hebrew-labels plugin from inside the app; the map's worker gets it as a blob (it cannot read the app's own address)
+js = swap(js, "maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js', true);",
+  "fetch('vendor/mapbox-gl-rtl-text.js').then(r => r.text()).then(t => maplibregl.setRTLTextPlugin(URL.createObjectURL(new Blob([t], { type: 'text/javascript' })), true)).catch(() => {});", 'app.js');
 
 const css = await read('style.css');
 

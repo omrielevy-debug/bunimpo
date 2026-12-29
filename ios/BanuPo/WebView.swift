@@ -28,6 +28,7 @@ final class Bridge: NSObject, ObservableObject {
         cfg.setURLSchemeHandler(scheme, forURLScheme: AppScheme.scheme)
         cfg.userContentController.add(WeakHandler(self), name: "banupo")
         cfg.allowsInlineMediaPlayback = true
+        cfg.applicationNameForUserAgent = "BanuPo/0.2 (iPhone; +https://omrielevy-debug.github.io/bunimpo/)"   // the address services ask apps to say who they are
         let w = WKWebView(frame: .zero, configuration: cfg)
         w.navigationDelegate = self
         w.uiDelegate = self
@@ -102,7 +103,10 @@ final class Bridge: NSObject, ObservableObject {
     }
 
     func open(_ url: URL) {
-        if ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
+        let scheme = url.scheme?.lowercased() ?? ""
+        guard ["http", "https", "tel", "mailto"].contains(scheme) else { return }
+        let maps = url.host?.hasSuffix("google.com") == true && url.path.hasPrefix("/maps")
+        if ["http", "https"].contains(scheme), !maps {
             let sf = SFSafariViewController(url: url)
             sf.preferredControlTintColor = UIColor(red: 0x0E / 255, green: 0x6E / 255, blue: 0x73 / 255, alpha: 1)
             top?.present(sf, animated: true)
@@ -140,7 +144,8 @@ extension Bridge: WKNavigationDelegate, WKUIDelegate {
         switch url.scheme?.lowercased() {
         case AppScheme.scheme, "about", "blob", "data": return .allow
         default:
-            open(url)                                   // the website, the city's archive, a phone number…
+            // the website, the city's archive, a phone number… (only when the page itself asks, never from inside a frame)
+            if action.targetFrame?.isMainFrame != false { open(url) }
             return .cancel
         }
     }

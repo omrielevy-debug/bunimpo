@@ -81,7 +81,7 @@ const badgeCss = f => `background:${fCol(f)};color:${(f.ty || tyOf(f)) === 'tama
 const tint = (h, a) => '#' + [1, 3, 5].map(i => Math.round(255 - (255 - parseInt(h.slice(i, i + 2), 16)) * a).toString(16).padStart(2, '0')).join('');
 
 // ───────── map
-maplibregl.setRTLTextPlugin(new URL('vendor/mapbox-gl-rtl-text.js', location.href).href, true);
+fetch('vendor/mapbox-gl-rtl-text.js').then(r => r.text()).then(t => maplibregl.setRTLTextPlugin(URL.createObjectURL(new Blob([t], { type: 'text/javascript' })), true)).catch(() => {});
 const name = ['coalesce', ['get', 'name:he'], ['get', 'name']];
 const MAJOR = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary'];
 function style() {

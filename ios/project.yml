@@ -11,7 +11,7 @@ targets:
     sources:
       - path: BanuPo
         excludes:
-          - "Web/**"
+          - Web
       # the prototype's own code, copied from the website by scripts/ios-web.mjs
       - path: BanuPo/Web
         type: folder

@@ -50,19 +50,24 @@
     const t0 = Date.now(), iv = setInterval(() => { if (box.classList.contains('open') || Date.now() - t0 > 1500) { clearInterval(iv); res(); } }, 40);
   });
 
+  let seq = 0;   // only the latest state counts (states can arrive while the box is still opening)
   window.banupoVoice = {
     async state(s, text) {
-      const on = s === 'speaking' || s === 'listening';
+      const my = ++seq, on = s === 'speaking' || s === 'listening';
       mic.classList.toggle('on', on);
       if (on) {
-        await openBox(); q.blur(); quietSugg();
-        if (s === 'speaking') q.value = '';
+        const before = q.value;
+        await openBox();
+        if (my !== seq) return;
+        q.blur(); quietSugg();
+        if (s === 'speaking' && q.value === before) q.value = '';
         q.placeholder = s === 'speaking' ? 'מה הכתובת שלך?' : 'מקשיבה…';
       } else q.placeholder = placeholder;
       if (s === 'denied' && text) toast(text);
     },
     partial(t) { q.value = t; },
     async heard(t) {
+      ++seq;
       await openBox();
       q.placeholder = placeholder; q.value = t; quietSugg();
       form.requestSubmit();                     // the same search as pressing the search button
