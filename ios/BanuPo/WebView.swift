@@ -14,7 +14,7 @@ struct WebView: UIViewRepresentable {
 /// Between the page and the iPhone: voice, the share sheet, and links that open outside the app.
 @MainActor
 final class Bridge: NSObject, ObservableObject {
-    static let land = UIColor(red: 0xE3 / 255, green: 0xE6 / 255, blue: 0xE2 / 255, alpha: 1)
+    static let land = UIColor(red: 0xF2 / 255, green: 0xEE / 255, blue: 0xE4 / 255, alpha: 1)
 
     let voice = Voice()
     private let scheme = AppScheme()

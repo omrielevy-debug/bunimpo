@@ -61,7 +61,7 @@ const homeSvg = (c, s = 1) => `<svg width="${44 * s}" height="${56 * s}" viewBox
 
 // ───────── palettes (map + UI)
 const PAL = {
-  t: { land: '#E3E6E2', road: '#F4F6F3', major: '#F9FAF8', casing: '#C9CFC9', bld: '#D0D5CF', park: '#C2D4BE', water: '#93C1C4', label: '#77827E', ink: '#16211F', build: '#0E6E73', zone: '#0A4D51', ren: '#7FB8BB', neu: '#A2A8A3', tama: '#E0A800', tamaD: '#B88700', pinui: '#C2410C' }
+  t: { land: '#F2EEE4', road: '#FFFFFF', major: '#FFFFFF', casing: '#D6CEBE', bld: '#DDD3C1', park: '#A9D49B', water: '#6FBBE0', label: '#6B746F', ink: '#16211F', build: '#0E6E73', zone: '#0A4D51', ren: '#7FB8BB', neu: '#A2A8A3', tama: '#E0A800', tamaD: '#B88700', pinui: '#C2410C' }
 };
 // turquoise is the system's own colour; a project is coloured by its kind (TAMA 38 yellow, pinui binui orange-red, new building grey)
 let pal = 't';
