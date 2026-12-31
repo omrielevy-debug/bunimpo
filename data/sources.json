@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-29T09:41:45.679Z",
+ "updated": "2026-12-31T09:31:12.993Z",
  "xplanFields": [
   "date_saf",
   "depositing_date",
@@ -52,9 +52,15 @@
   "internet_short_status",
   "pl_objectives"
  ],
- "xplanAll": 0,
- "xplanRenewal": 0,
- "xplanStations": [],
+ "xplanAll": 451,
+ "xplanRenewal": 144,
+ "xplanStations": [
+  "אישור",
+  "בבדיקה תכנונית",
+  "הפקדה להתנגדויות/השגות",
+  "הכרעה בהתנגדויות / אישור",
+  "בהליך אישור"
+ ],
  "compoundFields": [
   "_id",
   "MisparMitham",
